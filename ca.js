@@ -81,24 +81,52 @@ function put(k,arr){
  db[k]=arr;
 }
 function areaKey(r){if(r.layer==='reported')return r.id;return (r.layer==='township'?'town':r.layer)+':'+r.name}
+// Allocate each well with a stable property layout. Check the column order once so a
+// different source schema or a short row still uses its own keys, in source order.
+function wellFields(a){
+ return {
+  id:a[0], name:a[1], x:a[2], y:a[3], county:a[4],
+  status:a[5], type:a[6], operator:a[7], field:a[8], area:a[9],
+  spud:a[10], permit:a[11], directional:a[12], town:a[13], section:a[14],
+  lease:a[15], number:a[16], code:a[17], district:a[18], confidential:a[19],
+  oid:a[20], source:a[21], hpz:a[22], place:a[23], surface:a[24],
+  points:a[25], oil:a[26], gas:a[27], water:a[28], injFluid:a[29],
+  injGas:a[30], oil3:a[31], startup:a[32], zeroMonths:a[33], prodMonths:a[34],
+  injMonths:a[35], firstProd:a[36], lastProd:a[37], lastInj:a[38], lastReport:a[39],
+  estimatedMonths:a[40], lastReportedProd:a[41], lastReportedInj:a[42], startupEnd:a[43]
+ };
+}
+const fixedColumns=Object.keys(wellFields([]));
+const fixedSchema=M.columns.length===fixedColumns.length&&fixedColumns.every((name,i)=>name===M.columns[i]);
+function decodeWell(a){
+ if(fixedSchema&&a.length===fixedColumns.length)return wellFields(a);
+ const r={};
+ for(let j=0;j<a.length;j++)r[M.columns[j]]=a[j];
+ return r;
+}
 async function obtain(k){
  if(db[k])return;
  if(fed.includes(k))k='federal';
  if(pending[k])return pending[k];
  pending[k]=(async()=>{
   if(k==='well'){
-   const rows=[];
+   const rows=[],request=version;
+   // Fetch classification in parallel with the first part. Decode at most one
+   // part ahead while indexing the previous one, always in original API order.
+   let [batch]=await Promise.all([data('well0'),obtain('jurisdiction')]);
    for(let part=0;part<M.parts;part++){
-    status('Indexing wells · '+fmt(rows.length)+' / '+fmt(M.rows));
-    const batch=await data('well'+part);
+    if(request===version&&isOn('well'))status('Indexing wells · '+fmt(rows.length)+' / '+fmt(M.rows));
+    const next=part+1<M.parts?data('well'+(part+1)):null;
     for(let i=0;i<batch.length;i++){
-     const a=batch[i],r={};for(let j=0;j<a.length;j++)r[M.columns[j]]=a[j];
-     r.layer='well';r.surface=jurisdiction[r.id]?.[0]||r.surface;r.jurisdiction=jurisdiction[r.id]?.[1]||'CHECK · minerals unresolved';
+     const r=decodeWell(batch[i]),j=jurisdiction[r.id];
+     r.layer='well';r.surface=j?.[0]||r.surface;r.jurisdiction=j?.[1]||'CHECK · minerals unresolved';
      r.idle=r.zeroMonths>3&&['Active','Idle'].includes(r.status);
      r.producerIdle=r.idle&&['Oil & Gas','Gas','Dry Gas','Liquefied Gas'].includes(r.type);
      r.geometrySource='WellSTAR surface only · CHECK · no surveyed, actual or proposed endpoint supplied';
      rows.push(r);apiMap.set(r.id,r);
     }
+    batch=null;
+    if(next)batch=await next;
    }
    if(apiMap.size!==M.rows)throw Error('API index mismatch');
    window.NMManualWells?.refreshStatus();for(const r of manual){rows.push(r);apiMap.set(r.id,r)}
@@ -107,7 +135,12 @@ async function obtain(k){
    let all=await data(k);for(let f of fed)put(f,all.filter(r=>r.kind===f));
   }else if(k==='areas'){areas=await data(k);db.areas=areas;db.reported=Object.entries(areas).map(([id,a])=>({layer:'reported',id,name:id.split(':')[1],wells:a[2],oil:a[0],oil3:a[1],oil3wells:a[3]}))}
   else if(k==='jurisdiction'){jurisdiction=await data(k);db.jurisdiction=jurisdiction}
-  else put(k,await data(k));
+  else {
+   const rows=await data(k);
+   // Survey, field and county rows use the area totals in put(), even when their reads finish first.
+   if(k==='section'||k==='township'||k==='county'||k==='field')await obtain('areas');
+   put(k,rows);
+  }
  })();return pending[k];
 }
 function choice(id,src,defaultName){
@@ -160,6 +193,7 @@ function contains(r,q){
 function filters(){
  const juris=$('juris').value,q=$('q').value.trim().toLowerCase(),only=$('nmPickedOnly').checked,match=$('nmMatchWells').checked;
  const [county,st,type,formation,band,spud,start,end,town,sec]=['fCounty','fStatus','fType','formation','fIdleBand','fSpud','fWellFrom','fWellTo','fTwp','fSec'].map(id=>$(id).value);
+ const producerOnly=$('fProducerOnly').checked;
  const dateField=$('fWellDate').value==='apd'?'permit':'spud',idle=$('fIdle').checked,cut=spud?new Date(Date.UTC(2026,11,31)-Number(spud)*86400000).toISOString().slice(0,10):'';
  $('fIdleBand').disabled=!idle;$('clearWellDates').disabled=!start&&!end;
  $('wellDateCount').textContent=(start||end)?'Inclusive dates. Undated records are excluded.':'All dates. Set either or both bounds, inclusive.';
@@ -172,7 +206,7 @@ function filters(){
 
  if(isOn('well'))for(const r of db.well||[]){
   if(!allowWell(r)||juris&&juris!==r.jurisdiction||county&&r.county!==county||st&&r.status!==st||type&&r.type!==type||town&&town!==r.town||sec&&sec!==r.section||cut&&(!r.spud||r.spud<cut||r.spud>'2026-12-31')||formation&&!r.points?.some(p=>p[4]===formation))continue;
-  if($('fProducerOnly').checked&&!r.producerIdle)continue;
+  if(producerOnly&&!r.producerIdle)continue;
   if(idle&&(!r.idle||band==='4-6'&&r.zeroMonths>6||band==='7-12'&&(r.zeroMonths<7||r.zeroMonths>12)||band==='13-36'&&(r.zeroMonths<13||r.zeroMonths>36)||band==='>36'&&r.zeroMonths<37))continue;
   if((start||end)&&!r[dateField])undated++;
   if((start||end)&&(!r[dateField]||start&&r[dateField]<start||end&&r[dateField]>end))continue;
@@ -241,6 +275,72 @@ function scaleGrid(){
  $('legMid').hidden=!hi;$('legMid').textContent='Mid '+fmt(Math.expm1((Math.log1p(gridMin)+Math.log1p(gridMax))/2))+' (log scale)';
  $('intervalNote').textContent=names[grid()]+' · WellSTAR · '+($('formation').value||'All formations')+' · Non-directional reporting keys. '+(!hi?'CHECK · No supported positive values for this selection.':'Blank cells have no supported value.');
 }
+// Index only immutable source rows and only for local draws. Full lists, filters
+// and exports continue to use db. Manual wells can be edited in place and their
+// paths can enter the view from an offscreen surface, so always test them.
+const localLayers=new Set(['section','township','well','facilities','permits','claims','row']);
+const spatialIndexes=new WeakMap();
+function spatialIndex(rows,count){
+ const cells=new Map(),unbounded=[];
+ for(let i=0;i<count;i++){
+  const r=rows[i],b=r.box;
+  const x=Math.floor((b?b[0]:r.x)*4),y=Math.floor((b?b[1]:r.y)*4);
+  const X=b?Math.floor(b[2]*4):x,Y=b?Math.floor(b[3]*4):y;
+  if(!Number.isFinite(x+y+X+Y)||(X-x+1)*(Y-y+1)>128){unbounded.push(i);continue}
+  for(let j=x;j<=X;j++)for(let l=y;l<=Y;l++){
+   const key=j*1024+l;
+   let cell=cells.get(key);
+   if(!cell)cells.set(key,cell=[]);
+   cell.push(i);
+  }
+ }
+ const index={cells,unbounded};
+ spatialIndexes.set(rows,index);
+ return index;
+}
+function inView(k,box,labels=false){
+ const rows=db[k]||[];
+ if(!localLayers.has(k)||rows.length<1000||box.getEast()-box.getWest()>3)return labels?rows:visible(k);
+ const count=k==='well'?M.rows:rows.length;
+ const {cells,unbounded}=spatialIndexes.get(rows)||spatialIndex(rows,count);
+ // A mask de-duplicates overlapping cells and retains original paint and hit order.
+ const include=new Uint8Array(count);
+ for(const i of unbounded)include[i]=1;
+ const east=Math.floor(box.getEast()*4),north=Math.floor(box.getNorth()*4);
+ for(let x=Math.floor(box.getWest()*4);x<=east;x++)for(let y=Math.floor(box.getSouth()*4);y<=north;y++){
+  const cell=cells.get(x*1024+y);
+  if(cell)for(const i of cell)include[i]=1;
+ }
+ const out=[];
+ for(let i=0;i<rows.length;i++){
+  if(i<count&&!include[i])continue;
+  if(k!=='well'||filteredSet.has(rows[i]))out.push(rows[i]);
+ }
+ return out;
+}
+// Large ownership features contain thousands of contours. Combine bounded
+// paths in pairs instead of repeatedly growing one native path. Keep the
+// original ring order and one even-odd fill, outline and hit path per feature.
+function featurePath(rings,px,py){
+ let path=new Path2D(),vertices=0,parts;
+ for(const ring of rings){
+  if(!ring.length)continue;
+  if(vertices>=2048){
+   (parts||=[]).push(path);
+   path=new Path2D();vertices=0;
+  }
+  vertices+=ring.length;
+  path.moveTo(px(ring[0][0]),py(ring[0][1]));
+  for(let i=1;i<ring.length;i++)path.lineTo(px(ring[i][0]),py(ring[i][1]));
+  path.closePath();
+ }
+ if(!parts)return path;
+ parts.push(path);
+ for(let stride=1;stride<parts.length;stride*=2){
+  for(let i=0;i+stride<parts.length;i+=2*stride)parts[i].addPath(parts[i+stride]);
+ }
+ return parts[0];
+}
 const canvas=L.DomUtil.create('canvas','leaflet-zoom-hide',map.getPanes().overlayPane),ctx=canvas.getContext('2d');
 function draw(){
  const {x:w,y:h}=map.getSize();if(!w||!h)return;
@@ -253,13 +353,12 @@ function draw(){
  for(const k of cols){
   if(!isOn(k)||!db[k])continue;
   let isGrid=k===grid(),line=colors[k],labels=[],idx=0;
-  for(const r of visible(k)){
+  for(const r of inView(k,box)){
    if(blmKeys.includes(k)&&window.CAFederal?.allowed(r)===false)continue;
    if(!r.box||r.box[0]>east||r.box[1]>north||r.box[2]<west||r.box[3]<south)continue;
    let value=isGrid&&r.wells?gridValue(r,metric):null;
    if(isGrid&&!value&&z<(k==='section'?10:7)&&selected!==r)continue;
-   let path=new Path2D();
-   for(const ring of r.g){if(!ring.length)continue;path.moveTo(px(ring[0][0]),py(ring[0][1]));for(let i=1;i<ring.length;i++)path.lineTo(px(ring[i][0]),py(ring[i][1]));path.closePath()}
+   const path=featurePath(r.g,px,py);
    const chosen=selected===r,highlight=screenHighlight?.has(r);
    const c=k==='surface'?ownership[ownerKey(r)]:isGrid&&value>0?fillColor(value):line;
    ctx.globalAlpha=chosen?.36:highlight?.34:isGrid?(value>0?.65:0):k==='county'?0:k==='surface'?(map.hasLayer(ownBase)?.62:.42):k==='field'?.2:.16;ctx.fillStyle=chosen?'#ef5350':c;ctx.fill(path,'evenodd');
@@ -281,7 +380,7 @@ function draw(){
   if(!isOn(k))continue;
   const radius=(z<9?1.7:z<12?2.7:4.5)*size;
   const seen=new Set();
-  for(const r of visible(k)){
+  for(const r of inView(k,box)){
    if(!r.local&&(r.x<west||r.x>east||r.y<south||r.y>north))continue;
    let x=px(r.x),y=py(r.y),c=wc[r.status]||colors[k],chosen=r===selected||k==='well'&&picked.has(r.id),rad=chosen?radius+2:radius;
    if(r.local)window.NMManualUI?.drawPath(r,ctx,px,py,rad,z,pointHits);
@@ -301,7 +400,7 @@ function drawLabels(box,z,px,py){
  for(const k of ['township','section']){
   if(k==='township'?z<(grid()==='section'?11:9):grid()!=='section'||z<12)continue;
   ctx.font=k==='township'?'600 13px system-ui':'600 11px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#ffffffdf';ctx.fillStyle=k==='township'?'#7a1f1f':'#2b3440';
-  for(const r of db[k]||[]){if(!r.box)continue;const [x,y,X,Y]=r.box,lng=(x+X)/2,lat=(y+Y)/2;
+  for(const r of inView(k,box,true)){if(!r.box)continue;const [x,y,X,Y]=r.box,lng=(x+X)/2,lat=(y+Y)/2;
    if(lng<box.getWest()||lng>box.getEast()||lat<box.getSouth()||lat>box.getNorth())continue;
    const label=k==='township'?r.name:z>=14?r.name.slice(0,-2)+'Sec '+r.name.slice(-2):r.name.split(' ').pop();
    const l=px(lng),t=py(lat+(k==='township'&&z>=12?.012:0));ctx.strokeText(label,l,t);ctx.fillText(label,l,t);count++;

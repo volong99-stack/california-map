@@ -111,12 +111,37 @@ async function boot(){
  if(pref.base){[baseStreet,baseSat,nmNoBasemap,ownBase].forEach(layer=>map.removeLayer(layer));({ownership:ownBase,sat:baseSat,none:nmNoBasemap,street:baseStreet})[pref.base]?.addTo(map)}
  map.invalidateSize({pan:false});if(pref.camera)map.setView(pref.camera.slice(0,2),pref.camera[2]);
  else map.fitBounds([[32.4,-124.55],[42.08,-114.1]],{padding:[18,18]});
- await Promise.all([obtain('areas'),obtain('jurisdiction'),obtain('county')]);
- const js={};for(const [,j] of Object.values(jurisdiction))js[j]=(js[j]||0)+1;
- choice('juris',js,'All jurisdictions');await obtain('township');
+ // These option counts come from data/jurisdiction.js. Its per-API detail is only needed with wells.
+ choice('juris',{
+  "Federal": 5353,
+  "Federal minerals · surface unresolved": 2441,
+  "Federal surface · minerals unresolved": 6834,
+  "Local surface": 107,
+  "Local surface · minerals unresolved": 9,
+  "Private / unknown": 20,
+  "State surface": 459,
+  "State surface · minerals unresolved": 93,
+  "Tribal / BIA": 18,
+  "Unresolved": 227355
+},'All jurisdictions');
+ // Start independent files together. A saved county also needs wells for its status counts.
+ const initial=new Set(['areas','county','township',...layers()]);
+ if(isOn('labels'))initial.add(grid());
+ if($('fCounty').value)initial.add('well');
+ // Let the small boundary layer paint before the two largest geometry
+ // scripts compete for bandwidth and the main thread on a cold open.
+ const preview=isOn('county');
+ const boundaries=obtain('county').then(()=>{
+  if(preview&&!db[grid()]&&layers().every(k=>k==='county'||!db[k]))draw();
+ });
+ await Promise.all(Array.from(initial,k=>{
+  if(k==='county')return boundaries;
+  if(preview&&(k==='surface'||k==='section'))return boundaries.then(()=>obtain(k));
+  return obtain(k);
+ }));
  setOptions('oseCounty',db.county.map(r=>[r.name,r.name]).sort());for(const o of $('oseCounty').options)o.selected=!pref.ose||pref.ose.counties.includes(o.value);
  $('oseOn').checked=!!pref.ose?.on;$('oseQ').value=pref.ose?.q||'';oseSync();
  setOptions('fTwp',[['','Select township…'],...Object.keys(towns).sort().map(k=>[k,k])]);restoreInputs();secs();restoreInputs();
- await update();ready=true;window.CAGeology?.ready();$('side').inert=false;syncSize();save();
+ syncSize();await update();ready=true;window.CAGeology?.ready();$('side').inert=false;save();
 }
 boot().catch(e=>{status('Layer loading failed. '+e.message);throw e});
