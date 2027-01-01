@@ -78,7 +78,10 @@ function showList(){
  $('layerListQuery').value=queries[view]||'';$('layerListQuery').disabled=!view||!$('layerListFilterOn').checked;
  const q=$('layerListQuery').disabled?'':$('layerListQuery').value.trim().toLowerCase(),source=view?listData():[];
  const terms=q.split(/\s+/).map(t=>t.replaceAll('-',''));
- allRows=!q?source:source.filter(r=>contains(r,q)||terms.every(t=>contains(r,t)));
+ // A complete survey label is one key. Separate search terms could otherwise
+ // match the section number inside an unrelated feature's object ID.
+ const survey=(view==='section'||view==='township')&&/^(md|sb|h) \d\d[ns] \d\d[ew]( \d\d)?$/.test(q);
+ allRows=!q?source:survey?source.filter(r=>r.name.toLowerCase()===q):source.filter(r=>contains(r,q)||terms.every(t=>contains(r,t)));
  const note=$('idleExcludedNote');
  note.hidden=view!=='idleExcluded';
  if(!note.hidden){
@@ -92,7 +95,7 @@ function pageRows(){
  page=Math.min(Math.max(0,Math.ceil(allRows.length/perPage)-1),page);
  const start=page*perPage,rows=allRows.slice(start,start+perPage);
  $('layerRowsCount').textContent=rows.length?fmt(start+1)+'-'+fmt(start+rows.length)+' of '+fmt(allRows.length)+' matches':'0 matches';
- $('layerRows').innerHTML=rows.map((r,i)=>'<button type="button" data-row="'+(start+i)+'">'+esc([r.id,r.name,r.disposition||r.status, fed.includes(r.layer)?r.status:null,mlrsLayer[r.layer]&&!r.g?'CHECK · no polygon':null,r.operator||r.OperatorName,view==='idle'?r.zeroMonths+' months':view==='idleExcluded'?r.type+' · '+r.zeroMonths+' zero months':view==='startup'?fmt(r.startup)+' bbl/d':view==='standing'?fmt(r.count)+' wells':r.kind].filter(Boolean).join(' · '))+'</button>').join('');
+ $('layerRows').innerHTML=rows.map((r,i)=>'<button type="button" data-row="'+(start+i)+'">'+esc([r.id,r.name,r.disposition||r.status, fed.includes(r.layer)?r.status:null,mlrsLayer[r.layer]&&!r.g?'CHECK · no polygon':null,r.operator||r.OperatorName,view==='idle'?r.zeroMonths+' months':view==='idleExcluded'?r.type+(idleRole(r)?' · '+idleRole(r)+' injection':'')+' · '+r.zeroMonths+' zero months':view==='startup'?fmt(r.startup)+' bbl/d':view==='standing'?fmt(r.count)+' wells':r.kind].filter(Boolean).join(' · '))+'</button>').join('');
  $('layerRows').scrollTop=0;$('layerPrev').disabled=!page;$('layerNext').disabled=start+rows.length>=allRows.length;
  $('exportLayer').disabled=!allRows.length;$('exportLayer').textContent='Export all '+fmt(allRows.length)+' matches to CSV';
  pref.list={view,page,queries,filter:$('layerListFilterOn').checked};
@@ -106,7 +109,7 @@ $('layerPrev').onclick=()=>{if(page>0){page--;pageRows();save()}};
 $('layerNext').onclick=()=>{if((page+1)*perPage<allRows.length){page++;pageRows();save()}};
 $('layerRows').onclick=e=>{const r=allRows[e.target.dataset.row];if(!r)return;if(view==='standing')openList('layers','well',r.id);else select(r)};
 function exportRow(r,detail=false){
- if(!r.g&&r.layer!=='well'&&!mlrsLayer[r.layer])return r;
+ if(!CAGrid.isSurvey(r)&&!r.g&&r.layer!=='well'&&!mlrsLayer[r.layer])return r;
  const obj={...r};
  if(mlrsLayer[r.layer]){
   obj.sourceLayer=mlrsLayer[r.layer];
@@ -114,8 +117,9 @@ function exportRow(r,detail=false){
   obj.location=r.g?'Mapped':'CHECK';
  }
  if(r.g)obj.geometry_rings_wgs84=CARegister.rings(r);
- if(['section','township'].includes(r.layer)){
-  Object.assign(obj,{shade_formation:$('formation').value||'All',shade_metric:$('metric').selectedOptions[0].text,shade_value:gridValue(r,+$('metric').value),shade_wells:gridStats(r)?.[2]});
+ if(CAGrid.isSurvey(r)){
+  for(const k of ['oil','oil3','oil3wells','wells'])delete obj[k];
+  Object.assign(obj,CAGrid.exportFields(r));
   if(detail&&window.CA_AREAS?.[areaKey(r)])obj.all_pool_series=CA_AREAS[areaKey(r)];
  }
  if(detail&&r.layer==='well'&&window.CA_HISTORY?.[r.id])obj.monthly_series=CA_HISTORY[r.id];
@@ -180,7 +184,7 @@ async function select(r,zoom=true,records=[],ll=null){
   s+='<div class="tools"><button id="choose">'+(picked.has(r.id)?'Remove from':'Add to')+' My wells</button><button id="hideOne">Hide well</button><button id="isolate">Isolate well</button>'+(r.local?'':link('WellSTAR record ↗','https://secure.conservation.ca.gov/WellSearch/Details?api='+r.id))+'</div>';
   if(!r.local)s+='<div class="tools"><button type="button" id="well-archive" data-archive-api="04'+esc(r.id)+'">Monthly records · 1977–2026</button><span class="muted">Check reporting suffixes for this surface prefix</span></div>';
   s+=table([['API',r.id],['WellSTAR surface API',r.local?'':'04'+r.id],['Status',r.status],['Well type',r.type],['Operator',r.operator],['Lease name',r.lease],['County / area',r.county],['Field',r.field],['Field area',r.area],['Location',r.y+', '+r.x],['Source',r.source],['Survey',r.town&&r.town+' '+r.section],['Directional',r.directional],['Endpoint / path',r.geometrySource],['Idle source status',r.status],['Producer-only idle screen',r.local?null:r.producerIdle?'Eligible':!['Oil & Gas','Gas','Dry Gas','Liquefied Gas'].includes(r.type)?'Outside producer-only scope · CHECK':!r.prodMonths?'CHECK · no reported history':'No qualifying streak in snapshot'],['Spud',r.spud],['Latest approved notice',r.permit],['Surface',r.surface],['Jurisdiction',r.jurisdiction],['Confirmed idle months',r.idle?r.zeroMonths:null],['Last WellSTAR report (2020+)',monthText(r.lastReport)],['Latest positive oil/gas',monthText(r.lastReportedProd)],['Latest positive injection',monthText(r.lastReportedInj)],['Oil since 2020 (bbl)',r.oil],['Gas since 2020 (Mcf)',r.gas],['Water since 2020 (bbl)',r.water],['Injected water/steam',r.injFluid],['Injected gas/air',r.injGas],['Startup (bbl/day)',r.startup],['Jun–Aug (bbl/day)',r.oil3]]);
-  if(excludedFromIdle(r))s+='<div class="note">Excluded from the idle ranking · '+esc(r.type)+' · '+fmt(r.zeroMonths)+' confirmed zero months. Review injection volumes separately.</div>';
+  if(excludedFromIdle(r))s+='<div class="note">Excluded from the idle ranking · '+esc(r.type)+(idleRole(r)?' · August 2026 injection filing '+idleRole(r):'')+' · '+fmt(r.zeroMonths)+' confirmed zero months. Review injection volumes separately.</div>';
   if(r.directional==='Y')s+='<div class="note">Directional surface point only. No completed interval was verified for holding credit.</div>';
   if(r.operator&&!r.local)s+='<button id="opLink" class="link">Other visible wells operated by '+esc(r.operator)+'</button>';
   if(r.points?.length)s+='<h3>Reporting points and pools</h3>'+r.points.map(p=>'<div>'+esc(p[0])+' · '+esc(p[1])+'/'+esc(p[2])+'/'+esc(p[3])+' · <b>'+esc(p[4])+'</b></div>').join('');
@@ -205,7 +209,8 @@ async function select(r,zoom=true,records=[],ll=null){
   s+=CARegister.agreementDetail(r);
  }else{
   const labels={x:'Longitude',y:'Latitude',operator:'MLRS party',oil:'Oil since 2020 (bbl)',oil3:'Jun–Aug 2026 (bbl/day)',oil3wells:'Rate cohort',wells:'Reporting wells'};
-  s+=table(Object.entries(r).filter(([k])=>!['box','g','layer','url'].includes(k)).map(([k,v])=>[labels[k]||k,v]));
+  if(CAGrid.isSurvey(r))s+=CAGrid.details(r);
+  s+=table(Object.entries(r).filter(([k])=>!['box','g','layer','url'].includes(k)&&!(CAGrid.isSurvey(r)&&['oil','oil3','oil3wells','wells'].includes(k))).map(([k,v])=>[labels[k]||k,v]));
   if(r.url)s+=link('MLRS record ↗',r.url);
   const calgem='https://gis.conservation.ca.gov/server/rest/services/';
   const source=k==='field'?'CalGEM/Admin_Bounds/MapServer/0':k==='permits'?'WellSTAR/Notices/MapServer/1':k==='facilities'?'WellSTAR/Facilities/MapServer/'+({'Tank':0,'Pit/Sump':1,'Setting':2})[r.Kind]:null;
@@ -229,8 +234,8 @@ async function select(r,zoom=true,records=[],ll=null){
   $('officialWellLinks').hidden=false;$('officialWellLinks').innerHTML=link('WellSTAR record ↗','https://secure.conservation.ca.gov/WellSearch/Details?api='+r.id)+' · '+link('Published well attributes','https://gis.conservation.ca.gov/server/rest/services/WellSTAR/Wells/MapServer/0/query?objectIds='+r.oid+'&outFields=*&returnGeometry=false&f=html');
   $('wellSpot').hidden=false;$('wellSpot').innerHTML='<div class="nm-location-evidence"><b>'+esc(r.name)+'</b> · '+esc(r.id)+'<br>WellSTAR surface · '+esc(r.source)+'<br>'+esc(r.y+', '+r.x)+' · '+esc((r.town||'')+' '+(r.section||''))+'</div>';
  }
- if(['section','township'].includes(k)){
-  $('gridReading').hidden=false;$('gridReading').textContent=r.name+' · '+$('metric').selectedOptions[0].text+' · '+fmt(gridValue(r,+$('metric').value))+' · '+($('formation').value||'All formations');
+ if(CAGrid.isSurvey(r)){
+  $('gridReading').hidden=false;$('gridReading').textContent=r.name+' · '+CAGrid.reading(r);
  }
  card.querySelector('.content').scrollTop=0;
  if(zoom)$('detailHeading').scrollIntoView({block:'start'});

@@ -19,7 +19,7 @@ const caPublished = (() => {
   }
   if (location.protocol !== "file:") {
     // Fail closed even when a deferred script is missing or never starts.
-    const timer = setTimeout(() => select(), 20000);
+    const timer = setTimeout(() => select(), 47000);
     ready.then(() => clearTimeout(timer));
   }
   return {sources, layers, ready, select};

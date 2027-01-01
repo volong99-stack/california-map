@@ -35,7 +35,7 @@
   box.innerHTML = '<header><div><h2 id="mf-title">Data freshness</h2><p id="mf-summary"></p></div><button type="button" id="mf-close">Close</button></header>' +
     '<div id="mf-alert" role="status"></div><div id="mf-tools"><input type="search" placeholder="Find a source or layer" aria-label="Find a source or layer"><select aria-label="Filter by status"></select><span></span></div>' +
     '<div id="mf-scroll"><table><thead><tr><th>Source and layer</th><th>Installed data</th><th>Checked</th><th>Result</th></tr></thead><tbody></tbody></table></div>' +
-    '<footer>Each tab keeps one data version. Reload to check again. Times are in UTC.</footer>';
+    '<footer>Only complete verified updates are applied. Reload to check again. Times are in UTC.</footer>';
   document.body.appendChild(box);
   const q = selector => box.querySelector(selector);
   const choices = ["All statuses", "FRESH", "UPDATED", "STALE", "UNAVAILABLE", "UNVERIFIABLE", "Checking"];
@@ -59,7 +59,7 @@
         const verifiedSpatial = s.kind !== "arcgis" || (row.signal.fullReads === 2 &&
           row.signal.idsSha256 === pin.idsSha256 && row.signal.count === pin.count);
         const verifiedEdition = row.status === "FRESH" ? matches :
-          (feed.base !== feed.active && (feed.active === activeVersion.id ? matches : local && !matches));
+          (feed.base !== feed.active && feed.active === activeVersion.id && matches);
         if (!verifiedSpatial || !verifiedEdition || !["arcgis", "file"].includes(s.kind))
           return {status:"UNVERIFIABLE", reason:"The runner evidence does not match this installed edition."};
       }
@@ -76,7 +76,8 @@
     const hint = [counts.STALE && counts.STALE + " stale", counts.UNAVAILABLE && counts.UNAVAILABLE + " unavailable",
       counts.UPDATED && counts.UPDATED + " updated", counts.Checking && counts.Checking + " checking"].filter(Boolean).join(" · ");
     barTitle.textContent = "Data freshness" + (hint ? " · " + hint : " · " + list.length + " sources");
-    barDetail.textContent = warning || banner || "View check times and installed versions";
+    barDetail.textContent = failed ? banner : file && !local ? "Saved check only · For live checks use Open California Map.pyw" :
+      warning || banner || "View check times and installed versions";
     bar.classList.toggle("mf-warn", !!(warning || counts.STALE || counts.UNAVAILABLE));
     if (!box.open) return;
     q("#mf-summary").textContent = (local ? "Local helper" : file ? "Bundled check" : "Published checks") + " · " +
@@ -142,6 +143,9 @@
   }
   async function readLayer(name, path, sha, signal) {
     const text = await verifiedText(path, sha, signal);
+    return decodeLayer(name, text);
+  }
+  async function decodeLayer(name, text) {
     const prefix = 'CAdata("' + name + '","';
     requireCheck(text.startsWith(prefix) && text.trimEnd().endsWith('");'));
     const b64 = text.trimEnd().slice(prefix.length, -3);
@@ -149,6 +153,19 @@
     const records = await caUnzip(b64).json();
     requireCheck(Array.isArray(records) && records.length > 0);
     return records;
+  }
+  function facilityGroups(rows) {
+    const groups = new Map();
+    for (const r of rows) {
+      const key = JSON.stringify([r.Kind,r.FacilityKey,r.FacilityID]);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(r);
+    }
+    return groups;
+  }
+  function repeatedSites(rows) {
+    return rows.map(r => JSON.stringify(Object.keys(r).sort()
+      .filter(k => !["id","OBJECTID","layer"].includes(k)).map(k => [k,r[k]]))).sort().join("\n");
   }
   // The host checks source IDs and geometry twice. Independently check the
   // projected rows against the actual pinned release before any route changes.
@@ -162,13 +179,24 @@
       requireCheck(old && r.id === old.id && !seen.has(r.id) && typeof r.name === "string");
       seen.add(r.id);
       if (sites) {
-        requireCheck(["Kind","OBJECTID","FacilityKey","FacilityID"].every(k => r[k] === old[k]) &&
+        requireCheck(sameKeys(r,Object.keys(old).filter(k => k !== "layer")) &&
+          r.Kind === old.Kind && r.OBJECTID === old.OBJECTID && r.FacilityKey && r.FacilityID &&
+          Object.keys(r).every(k => ["x","y"].includes(k) || typeof r[k] === "string") &&
           Number.isFinite(r.x) && Number.isFinite(r.y) && r.x > -125 && r.x < -113 && r.y > 32 && r.y < 43);
       } else {
         requireCheck(r.url === old.url && JSON.stringify(r.g) === JSON.stringify(old.g) &&
           typeof r.status === "string" && r.status && (r.acres == null || (Number.isFinite(r.acres) && r.acres >= 0)));
         if (inventory) requireCheck(["disp","status","typeCode","product","location"].every(k => r[k] === old[k]));
         else requireCheck(r.status.toLowerCase() !== "closed");
+      }
+    }
+    if (sites) {
+      const prior = facilityGroups(before), next = facilityGroups(after);
+      requireCheck(prior.size === next.size);
+      for (const [key, group] of prior) {
+        const proposed = next.get(key);
+        requireCheck(proposed?.length === group.length &&
+          (group.length === 1 || repeatedSites(group) === repeatedSites(proposed)));
       }
     }
   }
@@ -227,22 +255,74 @@
     if (staged.size) activeVersion = edition;
     feed = data;
     banner = (file ? "Bundled runner check · " : "Published runner check · ") + fmt(data.completed) +
-      (file ? ". This is a saved result. Run mapfresh/Start checks.pyw for a live check." :
+      (file ? ". Saved result only. Use Open California Map.pyw for automatic Windows checks." :
         staged.size ? ". Verified replacements are active in this tab." : ". Checked on the host, read on open.");
     render();
   }
-  function ingest(data) {
-    if (data.schema !== 1 || !data.rows || ![data.active, data.base].includes(version.id))
+  // The authenticated helper returns only the immutable objects committed by
+  // this pass. Keep the visible edition while checking the complete set.
+  async function activate(data) {
+    const {edition,rows,objects}=data;
+    requireCheck(recent(data.completed) && sameKeys(rows,all.map(s=>s.id)) &&
+      edition?.schema===1 && edition.id===data.active && edition.installedSha256===version.installedSha256);
+    const updates = new Set(all.filter(s=>rows[s.id].status==="UPDATED").map(s=>s.id));
+    const paths = [...caPublished.layers].filter(([,name])=>caPublished.sources[name].some(k=>updates.has(k)));
+    requireCheck(sameKeys(objects,paths.map(([path])=>path)));
+    if (!paths.length) {
+      requireCheck(!updates.size && data.active===version.id);
+      return;
+    }
+    requireCheck(/^[a-f0-9]{24}$/.test(data.active) && data.active!==version.id);
+    const staged = new Map();
+    for (const [path,name] of paths) {
+      for (const id of caPublished.sources[name]) {
+        const r=rows[id], pin=edition.pins[id] || all.find(s=>s.id===id);
+        requireCheck(["FRESH","UPDATED"].includes(r.status) && recent(r.checked) &&
+          Date.parse(r.checked)<=Date.parse(data.completed) && r.signal.fullReads===2 &&
+          r.signal.sha256===pin.sha256 && r.signal.count===pin.count && r.signal.idsSha256===pin.idsSha256);
+        if (updates.has(id)) requireCheck(pin.retrieved===r.checked && pin.sha256!==(version.pins[id]||all.find(s=>s.id===id)).sha256);
+        updates.delete(id);
+      }
+      const sha=edition.hashes[path], text=objects[path];
+      requireCheck(digest(sha) && typeof text==="string" &&
+        edition.routes[path]==="mapfresh/versions/"+edition.id+"/"+sha+".js");
+      const hash=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)));
+      requireCheck(Array.from(hash,v=>v.toString(16).padStart(2,"0")).join("")===sha);
+      const after=await decodeLayer(name,text);
+      await obtain(name);
+      const prior=db[name], joined=!!mlrsLayer[name];
+      compareLayer(name,joined?prior.map(r=>({...r,g:r.g?true:null})):prior,after);
+      for (let i=0;i<after.length;i++) {
+        const row=after[i];
+        row.layer=name;
+        if (joined) row.g=prior[i].g;
+        if (row.g) bounds(row);
+      }
+      staged.set(name,after);
+    }
+    requireCheck(!updates.size);
+    // No await or UI callback between assignments. Joined polygon rings and
+    // serials have already been verified. New arrays get fresh spatial indices.
+    for (const [name,arr] of staged) db[name]=arr;
+    activeVersion=edition;
+    if (db.well) recountWellSTAR();
+    if (ready) {
+      if (currentHits.some(r=>staged.has(r.layer))) clearCard(false);
+      stopHover(); draw(); showList(); window.CAEngineering?.selection();
+    }
+    banner="Verified replacements are active in this tab.";
+  }
+  async function ingest(data) {
+    if (data.schema !== 1 || !data.rows || data.base !== version.id)
       throw Error("The check belongs to another map version. Reload to check this edition.");
-    if (data.complete && !data.completed) throw Error("No completed runner check.");
+    if (data.complete) await activate(data);
     feed = data;
-    if (data.active !== version.id && data.complete && Object.values(data.rows).some(r => r.status === "UPDATED")) banner = "A verified version is available on reload.";
     render();
   }
   async function check() {
     try {
       if (!local) {
-        const signal = AbortSignal.timeout(18000);
+        const signal = AbortSignal.timeout(45000);
         const data = file ? JSON.parse(document.getElementById("ca-snapshot").textContent) :
           await (await get("mapfresh/status.json", signal)).json();
         await published(data, signal);
@@ -267,7 +347,8 @@
       const id = data.run;
       while (true) {
         if (data.failure) throw Error(data.failure);
-        ingest(data);
+        requireCheck(data.run===id);
+        await ingest(data);
         if (data.complete) break;
         await pause(2200);
         data = await request("state/" + id);
@@ -276,7 +357,7 @@
       caPublished.select();
       feed = {};
       failed = true;
-      banner = local ? "Local check unavailable. Run mapfresh/Start checks.pyw and reload. " + err.message :
+      banner = local ? "Local check unavailable. Open the map with Open California Map.pyw. " + err.message :
         "Check unavailable. " + err.message;
       render();
     }

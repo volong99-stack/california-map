@@ -1,5 +1,6 @@
 """Headless native helper, loopback only. No arbitrary file, URL or command interface."""
 import argparse
+import os
 import socket
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -11,7 +12,7 @@ import threading
 
 sys.dont_write_bytecode = True
 import runner
-from version import PRIMARY, View, atomic, encode, public_file
+from version import PRIMARY, View, atomic, digest, encode, public_file
 
 
 class Checks:
@@ -37,14 +38,28 @@ class Checks:
 
     def start(self, root, token):
         def publish(state):
+            if state.get('complete') and not state.get('failure') and 'objects' not in state:
+                return  # The final event includes all verified bytes or none.
             with self.lock:
                 self.jobs[root, token] = dict(state, run=token)
         with self.lock:
             del self.waiting[root]
         try:
+            before = View(root)
             result = self.run(root, progress=publish)
-            publish(result)
+            after = View(root)
+            if result['base'] != before.meta['id'] or result['active'] != after.meta['id']:
+                raise ValueError('Concurrent edition change')
+            objects = {}
+            for path, sha in after.meta['hashes'].items():
+                if sha == before.meta['hashes'].get(path):
+                    continue
+                item = after / path
+                if digest(item) != sha:
+                    raise ValueError('Switched object failed readback')
+                objects[path] = item.read_text('ascii')
             atomic(root / 'mapfresh/status.json', encode(result).encode())
+            publish(dict(result, edition=after.meta, objects=objects))
         except Exception as e:
             publish(dict(failure=runner.short(e), complete=True))
         with self.lock:
@@ -53,7 +68,7 @@ class Checks:
                 self.jobs.pop(k, None)
 
 
-def serve(run=runner.cycle):
+def configure():
     # Generate credentials on the installed machine. No key ships with the
     # public tree. A local-only script becomes reachable on the following reload.
     folder = public_file('mapfresh/helper.py').parent
@@ -71,12 +86,20 @@ def serve(run=runner.cycle):
         raise RuntimeError('Invalid local map settings')
     line = '<script defer src="mapfresh/local.js"></script>'
     marker = '<script defer src="mapfresh/status.js"></script>'
-    with runner.run_lock(runner.staging_area()):
-        page = View(PRIMARY)
-        if line not in page.body:
+    if line not in View(PRIMARY).body:
+        with runner.run_lock(runner.staging_area()):
+            page = View(PRIMARY)
+            if line in page.body:
+                return settings
             if page.body.count(marker) != 1:
                 raise ValueError('Missing freshness loader')
             atomic(page.index, page.body.replace(marker, line + '\n' + marker).encode('utf8'))
+    return settings
+
+
+def serve(run=runner.cycle, open_map=False):
+    settings = configure()
+    port, expected = settings['port'], settings['key']
     checks = Checks(run)
 
     class Handler(BaseHTTPRequestHandler):
@@ -119,16 +142,30 @@ def serve(run=runner.cycle):
                 return self.reply(200, state) if state else self.reply(404)
             self.reply(404)
 
-    with ThreadingHTTPServer(('127.0.0.1', port), Handler) as server:
+    try:
+        server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
+    except OSError as error:
+        if not open_map or getattr(error, 'winerror', None) != 10048:
+            raise
+        # A second launch opens the same private copy using the running helper.
+        os.startfile(public_file('index.html'))
+        return
+    with server:
+        if open_map:
+            os.startfile(public_file('index.html'))
         server.serve_forever()
 
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
-    p.add_argument('--publish-manifest', action='store_true',
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument('--configure', action='store_true', help='Prepare this private Windows copy without starting the helper.')
+    mode.add_argument('--publish-manifest', action='store_true',
                    help='Refresh this static checkout and generate its same-origin status.json.')
     args = p.parse_args()
-    if args.publish_manifest:
+    if args.configure:
+        configure()
+    elif args.publish_manifest:
         if 'mapfresh/local.js' in View(PRIMARY).body or (PRIMARY / 'mapfresh/local.js').exists():
             raise ValueError('Use a separate clean checkout for static hosting. Local settings must stay private.')
         runner.cycle(PRIMARY, published=True)

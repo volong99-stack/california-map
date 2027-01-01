@@ -1,5 +1,6 @@
 """Build one California facility layer from three confirmed service snapshots."""
 import base64
+from collections import Counter
 import datetime as dt
 import gzip
 import json
@@ -31,6 +32,8 @@ def convert(row, definition):
     x, y = point['x'], point['y']
     if not (-125 < x < -113 and 32 < y < 43):
         raise ValueError('Facility coordinate outside California bounds')
+    if not (abs(attrs['Longitude'] - x) < .0001 and abs(attrs['Latitude'] - y) < .0001):
+        raise ValueError('Facility point disagrees with agency coordinate fields')
     source = dict(attrs, Kind=kind, FacilityKey=attrs[key])
     for field in ('ID', 'Name', 'Status'):
         source['Facility'+field] = attrs[prefix+field]
@@ -47,10 +50,29 @@ def convert(row, definition):
                 y=round(y, 7), x=round(x, 7), **fields)
 
 
+def identity(row):
+    return row['Kind'], row['FacilityKey'], row['FacilityID']
+
+
+def reconcile(original, proposed):
+    # ArcGIS OBJECTID is a row locator that can be reassigned on republish.
+    # The agency business key is sometimes repeated for multiple lease rows.
+    # In those groups require the entire multiset, including multiplicity,
+    # geometry and all displayed attributes, except for the row locators.
+    keys = Counter(map(identity, original))
+    if keys != Counter(map(identity, proposed)):
+        raise ValueError('Facility identity or multiplicity changed')
+    def repeated(rows):
+        return Counter(tuple(row[f] for f in [*COLUMNS, 'name', 'x', 'y'] if f != 'OBJECTID')
+                       for row in rows if keys[identity(row)] > 1)
+    if repeated(original) != repeated(proposed):
+        raise ValueError('Ambiguous facility association changed')
+
+
 def verify(observations, sources, view, stage):
     stage = physical_stage(stage)
     original = unpack(view / 'data/facilities.js')
-    old = {r['id']: (r['FacilityKey'], r['FacilityID']) for r in original}
+    old = {r['id'] for r in original}
     if len(old) != len(original):
         raise ValueError('Duplicate installed facility key')
     rows, counts, seen = [], {}, set()
@@ -67,14 +89,15 @@ def verify(observations, sources, view, stage):
             for line in stream:
                 row = convert(json.loads(line), definition)
                 id = row['id']
-                if id in seen or old.get(id) != (row['FacilityKey'], row['FacilityID']):
+                if id in seen or id not in old:
                     raise ValueError('Duplicate or unmatched facility ID')
                 seen.add(id)
                 rows.append(row)
         counts[definition[0]] = len(rows) - before
         if counts[definition[0]] != source['count']:
             raise ValueError('Facility count mismatch')
-    if seen != set(old) or rows == original:
+    reconcile(original, rows)
+    if seen != old or rows == original:
         raise ValueError('No complete, changed map projection to install. Review upstream differences.')
     payload = json.dumps(rows, separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode()
     output = stage / 'facilities.js'

@@ -7,8 +7,6 @@ const setOptions=(id,opts)=>{$(id).innerHTML=opts.map(([v,n])=>option(v,n)).join
 const CHECK='No qualifying production was credited from the bulk data. This finding is not verified against the register. Check the current Serial Register Page (SRP) and production records.';
 const key='california-map-v1',readPref=()=>{try{return JSON.parse(localStorage.getItem(key))||{}}catch(e){return {}}};
 let pref=readPref(),picked=new Set(pref.picked||[]),hidden=new Set(pref.hidden||[]),manual=pref.manual||[],selected=null,loading=0,ready=false,version=0;
-// Recover the previous local setting once, before the next save uses the new control ID.
-if(pref.values && pref.values.lyAnalyst == null)pref.values.lyAnalyst=pref.values[atob("bHlMb25nVm8=")];
 const names={well:'Wells',permits:'Permits / notices',facilities:'Facilities',field:'Oil & gas fields',Lease:'BLM leases',CA:'Communitization agreements',Unit:'Units',PA:'Participating areas',county:'County boundaries',production:'Production grid',labels:'PLSS labels',surface:'Surface ownership',section:'Sections',township:'Townships',claims:'Mining claims',row:'Rights of way',geothermal:'Geothermal leases',materials:'Mineral materials',nonenergy:'Non-energy leasables',acquisitions:'Acquisitions',lua:'Land use permits / leases',plans:'Locatable plans',notices:'Locatable notices',idle:'Idle wells – ranked',idleExcluded:'Excluded from idle – injection / disposal',startup:'Startup-rate ranking',standing:'Operator activity',mine:'My wells',reported:'Reported areas'};
 const fed=['Lease','CA','Unit','PA'],extra=['row','materials','nonenergy','acquisitions','lua','claims','geothermal','plans','notices'];
 const colors={well:'#10574f',facilities:'#984784',permits:'#0c8299',field:'#af6f12',county:'#50636d',Lease:'#a43133',CA:'#126241',Unit:'#804fa1',PA:'#387bab',production:'#2171b5',surface:'#7c6a38',section:'#335b79',township:'#335b79',...Object.fromEntries(extra.map((k,i)=>[k,['#935438','#6656a5','#586b26','#ac5f87','#36557f','#9c7328','#c04539','#24876d','#416086'][i]]))};
@@ -57,11 +55,28 @@ function allowedCase(r){
 }
 const wellStatus=r=>r.status==='Canceled'?'Cancelled':r.status||'Local',wellDir=r=>r.directional==='Y'?'D':r.directional||'— not recorded —';
 const allowWell=r=>sw.allows(wellStatus(r),r.type,wellDir(r));
+// Count the complete verified inventory, before filters or viewport clipping.
+function recountWellSTAR(){
+ const counts={status:{},type:{},direction:{}};
+ let n=0;
+ for(const r of db.well){
+  if(r.local)continue;
+  ++n;
+  const s=wellStatus(r),t=r.type,d=wellDir(r);
+  counts.status[s]=(counts.status[s]||0)+1;
+  counts.type[t]=(counts.type[t]||0)+1;
+  counts.direction[d]=(counts.direction[d]||0)+1;
+ }
+ if(n!==M.rows)throw Error('Incomplete WellSTAR inventory');
+ sw.setWellInventory(counts);
+ syncManual();
+}
 function syncManual(){
  const counts={};for(const r of manual)counts[wellStatus(r)]=(counts[wellStatus(r)]||0)+1;
- if(!manual.length&&!sw.inventory.status.Local)return;
+ if(!manual.length&&!sw.inventory.type.Local)return;
  const added=[];
  for(const [key,v,n] of [['type','Local',manual.length],['direction','— not recorded —',manual.length],['status','Local',counts.Local||0]]){
+  if(!n){delete sw.inventory[key][v];continue}
   if(!Object.hasOwn(sw.inventory[key],v))added.push([key,v]);sw.inventory[key][v]=n;
  }
  for(const name of Object.keys(M.status))sw.inventory.status[name==='Canceled'?'Cancelled':name]=M.status[name]+(counts[name==='Canceled'?'Cancelled':name]||0);
@@ -70,7 +85,7 @@ function syncManual(){
 window.caManualChanged=syncManual;
 let isolated=pref.isolated||null,eligible=[],filteredSet=new Set(),wellPage=0;
 const db={},pending={},payloads={},apiMap=new Map(),caseMap=new Map(),permitsByAPI=new Map(),credited=new Map(),layers=()=>Object.keys(ids).filter(k=>isOn(k)&&!['labels','production'].includes(k)).concat(isOn('production')?[grid()]:[]);
-let filtered=[],searched=[],areas={},jurisdiction={},towns={},polyHits=[],pointHits=[],gridMin=0,gridMax=0,hover=null,nmAngleClick=null,nmCoordinateClick=null;
+let filtered=[],searched=[],areas={},jurisdiction={},towns={},polyHits=[],pointHits=[],hover=null,nmAngleClick=null,nmCoordinateClick=null;
 function caUnzip(b64){
  let bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(b64):Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')));
@@ -138,6 +153,7 @@ function put(k,arr){
   if(copies.get(r.name)>1)r.surveyNote='CHECK · more than one survey feature has this label';
   attachArea(r);
  }
+ if(k==='township')CAGrid.extend(k,arr);
  db[k]=arr;
 }
 function attachArea(r){
@@ -171,7 +187,9 @@ function decodeWell(a){
 // Keep the source streak and WellSTAR status intact. Use the same injection
 // and disposal class as the map legend, including cyclic steam.
 function meetsIdleGate(r){return r.zeroMonths>3&&(r.status==='Active'||r.status==='Idle')}
-function excludedFromIdle(r){return !r.local&&meetsIdleGate(r)&&injector(r)}
+// The exception index is scoped to the reviewed historical injectors at this cutoff.
+function idleRole(r){return !r.local && CAIdleRoles[r.id]}
+function excludedFromIdle(r){return !r.local&&meetsIdleGate(r)&&(injector(r)||!!idleRole(r))}
 async function obtain(k){
  if(db[k])return;
  if(fed.includes(k))k='federal';
@@ -188,7 +206,8 @@ async function obtain(k){
     for(let i=0;i<batch.length;i++){
      const r=decodeWell(batch[i]),j=jurisdiction[r.id];
      r.layer='well';r.surface=j?.[0]||r.surface;r.jurisdiction=j?.[1]||'CHECK · minerals unresolved';
-     r.idle=meetsIdleGate(r)&&!injector(r);
+     r.idle=meetsIdleGate(r)&&!excludedFromIdle(r);
+     if(idleRole(r))r.injectionRoleAug2026=idleRole(r);
      r.producerIdle=r.idle&&['Oil & Gas','Gas','Dry Gas','Liquefied Gas'].includes(r.type);
      r.geometrySource='WellSTAR surface only · CHECK · no surveyed, actual or proposed endpoint supplied';
      rows.push(r);apiMap.set(r.id,r);
@@ -199,6 +218,7 @@ async function obtain(k){
    if(apiMap.size!==M.rows)throw Error('API index mismatch');
    window.NMManualWells?.refreshStatus();for(const r of manual){rows.push(r);apiMap.set(r.id,r)}
    db.well=rows;
+   recountWellSTAR();
   }else if(k==='federal'){
    const all=await data(k);
    await CARegister.federal(all);
@@ -211,8 +231,9 @@ async function obtain(k){
   }else if(k==='section'){
    const [rows]=await Promise.all([data(k,'section-index'),obtain('areas')]);
    for(const r of rows)attachArea(r);
+   CAGrid.extend(k,rows);
    db[k]=rows;
-  }else if(k==='areas'){areas=await data(k);db.areas=areas;db.reported=Object.entries(areas).map(([id,a])=>({layer:'reported',id,name:id.split(':')[1],wells:a[2],oil:a[0],oil3:a[1],oil3wells:a[3]}))}
+  }else if(k==='areas'){areas=await data(k);db.areas=areas;db.reported=Object.entries(areas).map(([id,a])=>({layer:'reported',id,name:id.split(':')[1],wells:a[2],oil:a[0],oil3:a[1],oil3wells:a[3],mappingNote:CASurvey.unresolved[id]}))}
   else if(k==='jurisdiction'){jurisdiction=await data(k);db.jurisdiction=jurisdiction}
   else {
    const rows=await data(k);
@@ -226,7 +247,7 @@ function choice(id,src,defaultName){
  setOptions(id,[['',defaultName],...Object.keys(src).sort().map(k=>[k,k+' ('+fmt(src[k])+')'])])
 }
 choice('fCounty',M.county,'All reporting areas');choice('fStatus',M.status,'Any status');choice('fType',M.type,'Any well type');choice('formation',M.pools,'All formations');
-const skipScope='form,#nm-reference-data,#nmIntegratedPanel,#ca-decline,#mw-editor,#nmCasePick,#nocap-panel,#startupRankPanel,#areaPanel,#dca-box,#ca-auto-fit,#autofit-county,#autofit-box,#activeLayerList,#nmPickedList,#results,#detail,#nmEvidenceCards';
+const skipScope='form,#nmIntegratedPanel,#ca-decline,#mw-editor,#nmCasePick,#nocap-panel,#startupRankPanel,#areaPanel,#dca-box,#ca-auto-fit,#autofit-county,#autofit-box,#activeLayerList,#nmPickedList,#results,#detail,#nmEvidenceCards';
 const savedInputs=()=>Array.from(document.querySelectorAll('#side input[id],#side select[id]')).filter(el=>!el.closest(skipScope)&&el.id!=='ptSizeRange');
 function restoreInputs(){for(const el of savedInputs()){let v=pref.values?.[el.id];if(v==null)continue;if(['radio','checkbox'].includes(el.type))el.checked=v;else if(el.tagName!=='SELECT'||[...el.options].some(o=>o.value===v))el.value=v}}
 function save(){
@@ -249,8 +270,6 @@ function counts(){
  $('idleCount').textContent=$('fIdle').checked?fmt(filtered.length)+' visible idle wells':'';
  $('spudCount').textContent=$('fSpud').value?fmt(filtered.length)+' visible wells in window':'';
  $('bhNote').hidden=!$('lyBottomHole').checked;
- $('spacingUnitsControls').hidden=!$('lySpacingUnits').checked;
- $('stateLeasesNote').classList.toggle('note',$('lyStateLeases').checked);
  $('wellDateSource').hidden=$('fWellDate').value!=='apd';
  $('wellDateSource').textContent='CHECK · WellSTAR latest approved notice is a proxy. A notice is not necessarily a drilling permit.';
 }
@@ -341,21 +360,7 @@ async function update(){
  if(seq!==version)return;
  filters();scaleGrid();draw();showList();save();status('');
 }
-function gridStats(r){
- if(r.surveyNote)return;
- const pool=$('formation').value,county=$('fCounty').value;
- return (pool||county?CAGridPools[pool+'|'+county]:areas)?.[areaKey(r)];
-}
-const gridValue=(r,m)=>{const a=gridStats(r);let v=a?.[m];return m===1&&v!=null?v*92/3:v};
-function scaleGrid(){
- let lo=Infinity,hi=0,m=+$('metric').value;
- for(let r of db[grid()]||[]){if(!r.oil&&!r.wells)continue;let v=gridValue(r,m);if(v>0){lo=Math.min(lo,v);hi=Math.max(hi,v)}}
- gridMin=lo===Infinity?0:lo;gridMax=hi;
- $('legLo').textContent=fmt(gridMin);$('legHi').textContent=fmt(gridMax);
- document.querySelector('.grad').style.background=NMMap2DBands.on()?NMMap2DBands.gradient(ramp):'linear-gradient(90deg,'+[0,.25,.5,.75,1].map(ramp).join(',')+')';
- $('legMid').hidden=!hi;$('legMid').textContent='Mid '+fmt(Math.expm1((Math.log1p(gridMin)+Math.log1p(gridMax))/2))+' (log scale)';
- $('intervalNote').textContent=names[grid()]+' · WellSTAR · '+($('formation').value||'All formations')+' · Non-directional reporting keys. '+(!hi?'CHECK · No supported positive values for this selection.':'Blank cells have no supported value.');
-}
+function scaleGrid(){CAGrid.scale()}
 // Index only immutable source rows and only for local draws. Full lists, filters
 // and exports continue to use db. Manual wells can be edited in place and their
 // paths can enter the view from an offscreen surface, so always test them.
@@ -429,7 +434,7 @@ function draw(){
  L.DomUtil.setPosition(canvas,map.containerPointToLayerPoint([0,0]));
  const box=map.getBounds(),west=box.getWest(),east=box.getEast(),south=box.getSouth(),north=box.getNorth(),z=map.getZoom(),size=NMPointSize.getScale();
  const origin=map.containerPointToLayerPoint([0,0]).add(map.getPixelOrigin()),sc=map.options.crs.scale(z),px=x=>sc*(.5+x/360)-origin.x,py=y=>sc*(.5-Math.asinh(Math.tan(y*Math.PI/180))/(2*Math.PI))-origin.y;
- pointHits=[];polyHits=[];const keyitems=[],metric=+$('metric').value,fillColor=v=>gridColor((Math.log1p(v)-Math.log1p(gridMin))/Math.max(1e-9,Math.log1p(gridMax)-Math.log1p(gridMin)));
+ pointHits=[];polyHits=[];const keyitems=[];
  const cols=['surface',grid(),'county','field',...extra,...inventorySlots,...fed,'stateAgreements'];
  for(const k of cols){
   if(!isOn(k)||!db[k])continue;
@@ -437,15 +442,19 @@ function draw(){
   for(const r of inView(k,box)){
    if((blmKeys.includes(k)||k==='stateAgreements')&&window.CAFederal?.allowed(r)===false)continue;
    if(!r.box||r.box[0]>east||r.box[1]>north||r.box[2]<west||r.box[3]<south)continue;
-   let value=isGrid&&r.wells?gridValue(r,metric):null;
-   if(isGrid&&!value&&z<(k==='section'?10:7)&&selected!==r)continue;
+   const a=isGrid&&r.wells?CAGrid.stats(r):null,hasData=isGrid&&CAGrid.hasValue(a);
+   if(isGrid&&!a&&z<(k==='section'?9:7)&&selected!==r)continue;
    const path=featurePath(k==='CA'||k==='Unit'?CARegister.rings(r):r.g,px,py);
    const chosen=selected===r,highlight=screenHighlight?.has(r);
-   const c=k==='surface'?ownership[ownerKey(r)]:isGrid&&value>0?fillColor(value):line;
-   ctx.globalAlpha=chosen?.36:highlight?.34:isGrid?(value>0?.65:0):k==='county'?0:k==='surface'?(map.hasLayer(ownBase)?.62:.42):k==='field'?.2:.16;ctx.fillStyle=chosen?'#ef5350':c;ctx.fill(path,'evenodd');
+   const c=k==='surface'?ownership[ownerKey(r)]:line;
+   if(isGrid)CAGrid.paint(r,path,a,px);
+   else{
+    ctx.globalAlpha=chosen?.36:highlight?.34:k==='county'?0:k==='surface'?(map.hasLayer(ownBase)?.62:.42):k==='field'?.2:.16;
+    ctx.fillStyle=chosen?'#ef5350':c;ctx.fill(path,'evenodd');
+   }
    ctx.globalAlpha=1;ctx.lineWidth=chosen?3:highlight?2:isGrid?.55:k==='county'?2:k==='surface'?.6:1.3;
-   ctx.strokeStyle=chosen?'#d4242a':highlight?'#ef5924':isGrid?'#617d986b':k==='county'?'#444':c;
-   if(!isGrid||z>=9||chosen)ctx.stroke(path);
+   ctx.strokeStyle=chosen?'#d4242a':highlight?'#ef5924':isGrid?(hasData?'#334c69af':'#617d986b'):k==='county'?'#444':c;
+   ctx.stroke(path);
    polyHits.push([r,path]);idx++;
    if(k==='field'&&z>=10){
     let x=(px(r.box[0])+px(r.box[2]))/2,y=(py(r.box[1])+py(r.box[3]))/2;
@@ -502,6 +511,6 @@ function stopHover(){clearTimeout(hover);if(openTip){openTip.remove();openTip=nu
 map.on('moveend resize',()=>{if(ready){stopHover();draw();save()}});
 map.on('baselayerchange',()=>{if(!ready)return;draw();showList();save()});
 map.on('mouseout movestart',stopHover);
-map.on('mousemove',e=>{stopHover();if(nmAreaArmed||nmAngleClick||nmCoordinateClick)return;hover=setTimeout(()=>{let a=hits(e.containerPoint);if(a.length)openTip=L.tooltip({interactive:false,opacity:.96}).setLatLng(e.latlng).setContent(a.slice(0,4).map(r=>esc(names[r.layer]+' · '+(r.name||r.id))).join('<br>')+(a.length>4?'<br>+'+(a.length-4)+' more':'')).openOn(map)},120)});
+map.on('mousemove',e=>{stopHover();if(nmAreaArmed||nmAngleClick||nmCoordinateClick)return;hover=setTimeout(()=>{let a=hits(e.containerPoint);if(a.length)openTip=L.tooltip({interactive:false,opacity:.96}).setLatLng(e.latlng).setContent(a.slice(0,4).map(r=>esc(names[r.layer]+' · '+(r.name||r.id)+(r.layer===grid()?' · '+CAGrid.reading(r):''))).join('<br>')+(a.length>4?'<br>+'+(a.length-4)+' more':'')).openOn(map)},120)});
 map.on('click',e=>{stopHover();if(nmAngleClick)return nmAngleClick(e.latlng);if(nmCoordinateClick)return nmCoordinateClick(e.latlng);if(window.CAAnalytics?.rankClick(e))return;let a=hits(e.containerPoint);if(a.length)select(a[0],false,a,e.latlng);else blankPoint(e.latlng)});
 

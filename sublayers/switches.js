@@ -5,7 +5,7 @@ const inv=window.NMSublayerInventory, missing="— not recorded —";
 const kindColors={"Unit agreements":"#2166ac","Communitization agreements":"#d95f02","Other agreements":"#636363"};
 const statusColors={"Active":"#1a9850","New":"#2b7bbb","Temporary Abandonment":"#e08214","Temporary Abandonment (expired)":"#b35806","Plugged (site released)":"#8c8c8c","Plugged (not released)":"#542788","Zone Plugged (permanent)":"#4d4d4d","Zone Plugged (temporary)":"#4d4d4d","Cancelled":"#c9c9c9","Never Drilled":"#e5e5e5","Dry Hole":"#000","Reclamation Fund Approved":"#a65628","Reclamation Fund Pending":"#a65628"};
 const norm=v=>v===null||v===undefined||v===""?missing:String(v);
-const views=[];
+const views=[],wellKeys=["status","type","direction"];
 // Share the inventory and colors. Each view owns its choices and listeners.
 function create(view="map2d",section="sublayers"){
 const store=window.NMMapStates?.[view],saved=store?.read(section)||{};
@@ -51,7 +51,14 @@ function panel(host,keys,{context,enabled=()=>true}={}){
    c.onchange=()=>{const s=states.get(key);if(c.checked)s.add(v);else s.delete(v);emit(key);};
   };
   Object.keys(inv[key]).forEach(addItem);
-  list.push(()=>{for(const v of Object.keys(inv[key])){if(!items.has(v))addItem(v);tallies.get(v).textContent=inv[key][v].toLocaleString("en-US");}
+  list.push(()=>{
+   if(wellKeys.includes(key)){
+    for(const [v,c] of items)if(!Object.hasOwn(inv[key],v)){
+     c.parentNode.remove();items.delete(v);tallies.delete(v);states.get(key).delete(v);
+    }
+    d.hidden=!Object.keys(inv[key]).length;
+   }
+   for(const v of Object.keys(inv[key])){if(!items.has(v))addItem(v);tallies.get(v).textContent=inv[key][v].toLocaleString("en-US");}
    const active=enabled(),n=states.get(key).size;summary.textContent=(titles[key]||"Disposition")+" · "+n+"/"+items.size+(active?"":" (layer off)");
    for(const [v,c] of items){c.checked=selected(key,v);c.disabled=!active}
    for(const b of bar.children)b.disabled=!active;
@@ -75,19 +82,20 @@ views.push(added=>{
 });
 return {panel,group,watch,allows,choice,statusColors,inventory:inv};
 }
-// The bundled inventory is a snapshot. The counts and categories follow the wells the map has loaded.
-// Nothing is saved and no switch changes. A category with no wells left stays, at 0.
-// held: statuses linked manual wells carry. One that no loaded well has any more is listed at 0, so its marker stays.
-function recount(rows,held=[]){
+// Only WellSTAR categories follow the full source census. Federal switches
+// retain their original definitions, including dispositions with no records.
+function setWellInventory(counts){
  const added=[];
- for(const [key,at] of [["status",5],["type",4],["direction",13]]){
-  const n={};for(const p of rows){const v=norm(p[at]);n[v]=(n[v]||0)+1;}
-  for(const v of Object.keys(inv[key]))inv[key][v]=n[v]||0;
-  for(const v of Object.keys(n))if(!Object.hasOwn(inv[key],v)){inv[key][v]=n[v];added.push([key,v]);}
+ for(const key of wellKeys){
+  const next=counts[key];
+  if(!next||!Object.keys(next).length||Object.values(next).some(n=>!Number.isSafeInteger(n)||n<=0))
+   throw Error("Invalid WellSTAR "+key+" inventory");
+  for(const v of Object.keys(next))if(!Object.hasOwn(inv[key],v))added.push([key,v]);
+  const keep=Object.keys(inv[key]).filter(v=>Object.hasOwn(next,v));
+  inv[key]={...Object.fromEntries(keep.map(v=>[v,next[v]])),...next};
  }
- for(const v of new Set(held.map(norm)))if(!Object.hasOwn(inv.status,v)){inv.status[v]=0;added.push(["status",v]);}
  for(const f of views)f(added);
 }
-window.NMSublayers={...create(),create,recount,syncNew:added=>views.forEach(f=>f(added))};
+window.NMSublayers={...create(),create,setWellInventory,syncNew:added=>views.forEach(f=>f(added))};
 })();
 

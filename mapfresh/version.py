@@ -124,6 +124,8 @@ class View:
         return public_file(self.meta['routes'].get(key, key))
 
     def check(self):
+        if digest(public_file('mapfresh/installed.json')) != self.meta.get('installedSha256'):
+            raise ValueError('Installed file index does not match this edition')
         for rel, check in (self.baseline | self.meta.get('hashes', {})).items():
             path = self / rel
             if path != path.resolve(strict=True) or digest(path) != check:

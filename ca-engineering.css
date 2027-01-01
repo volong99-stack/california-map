@@ -8,14 +8,6 @@
 #nmIntegratedPanel button{margin:3px 4px 3px 0;white-space:normal}
 #nmIntegratedPanel :is(p,dt,dd,pre,td,button,div){overflow-wrap:anywhere}
 #nmIntegratedPanel table{width:100%;table-layout:fixed}
-#nm-reference-data{border:1px solid #aab8cf;background:#f6f3fc;margin:8px 0;padding:7px;border-radius:7px;color:#262f4b}
-#nm-reference-data summary{cursor:pointer;font-weight:650}
-#nm-reference-data label{display:block;margin-top:5px}
-#nm-reference-data button{margin:3px}
-#nm-reference-data pre{max-height:180px;overflow:auto;white-space:pre-wrap;word-break:break-word;background:#fff;padding:4px}
-#caRefRows button{display:block;width:calc(100% - 6px);text-align:left}
-#caRefDetail{max-height:300px;overflow:auto}
-#caRefDetail pre{font-size:11px}
 #caOnline dt{font-weight:600}
 #caOnline dd{margin:0 0 6px}
 #app #map[hidden],#nmIntegratedPanel [hidden]{display:none!important}

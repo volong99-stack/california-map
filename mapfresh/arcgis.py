@@ -96,6 +96,10 @@ def _encode(obj):
 
 
 def _filters(source):
+    if source.get("reportingKeys"):
+        # Short queries keep the full set of alternative reporting names
+        # (including currently absent keys) within the service URL limit.
+        return [{"where": clause} for clause in source["reportingKeys"]]
     if source.get("geometries"):
         # The packaged SMA source was selected with separate county envelopes.
         # Preserve that union, including features spanning both envelopes.
@@ -136,7 +140,8 @@ def _page(query, filters, oid, ids, options, required):
     # Range predicates avoid large objectIds URLs (some servers cap these at
     # 1,000 IDs). Comparing the exact set also catches inserts in an ID gap.
     if isinstance(filters, list):
-        args = dict(where=filters[0]["where"], objectIds=",".join(map(str, ids)))
+        where = filters[0]["where"] if "geometry" in filters[0] else "1=1"
+        args = dict(where=where, objectIds=",".join(map(str, ids)))
     else:
         args = dict(filters)
         args["where"] = f"({filters['where']}) AND {oid} >= {ids[0]} AND {oid} <= {ids[-1]}"

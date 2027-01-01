@@ -161,13 +161,13 @@ def cycle(root=PRIMARY, observe=collect, progress=None, apply=True, entries=None
                         elif key not in group and key not in display:
                             record(s, 'STALE', 'Source digest changed. A coordinated rebuild of dependent data is required.')
                     except (arcgis.ArcUnavailable, URLError, TimeoutError, ConnectionError) as error:
-                        record(s, 'UNVERIFIABLE' if published else 'UNAVAILABLE', short(error))
+                        record(s, 'UNVERIFIABLE', short(error))
                     except NotImplementedError as error:
                         record(s, 'UNVERIFIABLE', s.get('reason') or short(error))
                     except Exception as error:
                         # A truncated file or invalid service response does not
                         # establish that the installed source actually changed.
-                        record(s, 'UNVERIFIABLE' if published else 'STALE', short(error))
+                        record(s, 'UNVERIFIABLE', short(error))
                 publish()
 
         # Validate each independent projection first. A single manifest change
@@ -214,7 +214,7 @@ def cycle(root=PRIMARY, observe=collect, progress=None, apply=True, entries=None
                 for key in changed:
                     record((group | display)[key], 'UPDATED',
                            'Verified replacement for this release.' if published else
-                           'Layer verified and committed. Reload to use it.', counts_by_id[key])
+                           'Layer verified and committed.', counts_by_id[key])
             else:
                 view.check()
         except Exception as error:

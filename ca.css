@@ -25,3 +25,10 @@
 #side .btn{cursor:pointer}
 #layerRows button{overflow-wrap:anywhere}
 @media(max-width:620px){#app{grid-template-columns:minmax(0,1fr)}#app #side{width:100%!important;min-width:0!important;max-width:none!important}#map #nm-legend-card{max-height:36%;top:auto;bottom:24px;right:6px;width:186px}#mcp-panel{max-height:44vh!important;top:auto;bottom:15px;max-width:calc(100vw - 24px)!important}}
+
+#gridStreams:not([hidden]){display:flex;flex-wrap:wrap;gap:6px 13px;margin:0 0 8px 22px;padding:5px 0 5px 9px;border-left:2px solid #ccdae0}
+#gridStreams label{display:flex;align-items:center;gap:3px;cursor:pointer}
+#gridStreams input{margin:0}
+.grid-scale{margin:6px 0;font-size:12px;font-variant-numeric:tabular-nums}
+.grid-scale .legend{gap:5px;font-size:11px}
+.grid-values{background:#eff6f8;border-left:3px solid #31647d;padding:7px;margin:6px 0;line-height:1.55}

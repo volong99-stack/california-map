@@ -3,13 +3,9 @@ function legendModel(){
  const out=[],add=(id,title,entries,breaks)=>{if(entries.length)out.push({id,title,entries,breaks})};
  const owner=map.hasLayer(ownBase);$('map').classList.toggle('nm-own-basemap',owner);
  add('ownership','Surface ownership (BLM SMA)'+(owner?' · basemap':''),agencyCats.filter(([k])=>ownerOn(k)).map(([k,label,color])=>({label,color})));
- if(isOn('production')&&gridMax>0){
-  const at=t=>fmt(Math.expm1(Math.log1p(gridMin)+t*(Math.log1p(gridMax)-Math.log1p(gridMin))));
-  const a=NMMap2DBands.on()?Array.from({length:8},(_,i)=>({label:'≈ '+at(i/8)+' – '+at((i+1)/8)+(i===0?' (from min)':i===7?' (to max)':''),color:ramp((i+.5)/8)})):[0,.25,.5,.75,1].map(t=>({label:'≈ '+at(t),color:ramp(t)}));
-  add('production','Production cells · '+$('metric').selectedOptions[0].text+' · log scale',[...a,{label:'No supported value (unshaded)',color:'#e8e2d4'}],a.map(e=>e.label));
- }
+ CAGrid.legend(add);
  if(isOn('well')){
-  const entries=Object.entries(wc).filter(([k])=>sw.choice('status',k==='Canceled'?'Cancelled':k)).map(([label,color])=>({label,color,kind:'dot'}));
+  const entries=Object.entries(wc).filter(([k])=>sw.inventory.status[k==='Canceled'?'Cancelled':k]>0&&sw.choice('status',k==='Canceled'?'Cancelled':k)).map(([label,color])=>({label,color,kind:'dot'}));
   if(entries.length)entries.push({label:'Black ring = injection / disposal',color:'#fff',kind:'dot',ring:true});
   if($('lyBottomHole').checked&&manual.length)entries.push({label:'◇ Bottom hole + direction',color:'#3b2f8f',kind:'line'});
   add('wells','WellSTAR wells · status',entries);
@@ -77,21 +73,21 @@ for(const el of [$('q'),$('results')])el.addEventListener('keydown',e=>{
 $('side').addEventListener('change',async e=>{
  const el=e.target,id=el.id;
  if(el.dataset.wellToggle){el.checked?hidden.delete(el.dataset.wellToggle):hidden.add(el.dataset.wellToggle);refresh();return}
- if(!id||el.closest(skipScope)||['q','ptSizeRange','pickFeature','spacingUnitsSearch','fmSearch','layerListQuery'].includes(id))return;
+ if(!id||el.closest(skipScope)||['q','ptSizeRange','pickFeature','fmSearch','layerListQuery'].includes(id))return;
+ if(el.name==='gridStream'||id==='metric'||id==='m2ColorTransitions'){CAGrid.change();return}
  if(id==='fProducerOnly'&&el.checked)$('fIdle').checked=true;
  if(id==='fIdle'&&!el.checked)$('fProducerOnly').checked=false;
  if(id==='nmMatchWells'){isolated=null;$('nmPickedOnly').checked=false}
  if(id==='nmPickedOnly'){isolated=null;$('nmMatchWells').checked=false}
  if(id==='fTwp'){secs();if(isOn('production')&&towns[el.value])go(towns[el.value])}
- if(id==='fSec'&&el.value&&isOn('section')){const r=db.section.find(r=>r.name===$('fTwp').value+' '+el.value);if(r)go(r)}
+ if(id==='fSec'&&el.value&&isOn('section')){const r=db.section.findLast(r=>r.name===$('fTwp').value+' '+el.value);if(r)go(r)}
  if(id.startsWith('ly')||['section','township'].includes(id)||id.startsWith('own')||id==='fCounty'&&!db.well){save();await update()}else refresh()
 });
 for(const d of document.querySelectorAll('#side details[id]'))d.addEventListener('toggle',save);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!card.hidden&&!document.getElementById('ca-history')?.open)clearCard()});
-$('spacingUnitsSearch').oninput=()=>{$('spacingUnitsResults').textContent=$('spacingUnitsSearch').value?'CHECK · No California spacing-unit dataset to search.':''};
 window.addEventListener('offline',()=>{if(!map.hasLayer(ownBase)){map.removeLayer(baseStreet);map.removeLayer(baseSat);nmNoBasemap.addTo(map)}});
 $('methods').innerHTML='<p>'+link('WellSTAR wells','https://gis.conservation.ca.gov/server/rest/services/WellSTAR/Wells/MapServer/0')+' · '+link('Fields','https://gis.conservation.ca.gov/server/rest/services/CalGEM/Admin_Bounds/MapServer/0')+' · '+link('BLM PLSS','https://gis.blm.gov/natlplss/rest/services/Cadastral/BLM_Natl_PLSS_CadNSDI/MapServer')+' · '+link('ONRR reference lists','https://onrr-frontend.app.cloud.gov/references/reference-lists')+' · '+link('Pull and coverage notes','sources.html')+' · '+link('Data pull references (PDF)','Lea-Eddy-Public-Data-Pull-References.pdf')+'</p>'+
- '<p>Monthly records use the 2023 UCSB mirror of DOC reports for 1977–2019 and WellSTAR files from 2020. Pre-1977 is request-only and was not downloaded. Surface summaries and screening use WellSTAR from January 2020. August 2026 is the screening month. Later reporting is incomplete. Unreported volume is unknown. Grid shading uses non-directional survey keys and eight equal steps on the log scale. Zoom in for section lines and labels.</p>'+
+ '<p>Monthly records use the 2023 UCSB mirror of DOC reports for 1977–2019 and WellSTAR files from 2020. Pre-1977 is request-only and was not downloaded. Surface summaries and screening use WellSTAR from January 2020. August 2026 is the screening month. Later reporting is incomplete. Unreported volume is unknown. Grid shading uses non-directional survey keys. In Both mode oil is on the left and gas on the right. Zoom in for empty section outlines and labels.</p>'+
  '<p>Use No producing to inspect authorized federal records and CHECK listings. Only reported, qualifying non-directional production can support direct credit. A CA requires its own formation. A producing agreement can hold leases committed through ONRR. Estimated ends use 10 years for leases and 2 for CAs after MLRS and ONRR dates.</p>'+
  '<p>CA primary-term protection applies to committed leases. Qualifying elimination extensions under 43 CFR 3107.40 are automatic. Unverified elimination dates need CHECK. Review the register before relying on any result.</p>';
 

@@ -1,60 +1,8 @@
 // Sidebar engineering controls. User observations stay separate from the published inventory.
 (()=>{
  "use strict";
- const strictNum=v=>typeof v==="number"&&Number.isFinite(v)||typeof v==="string"&&v.trim()!==""&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(v)&&Number.isFinite(Number(v));
-const coordinateValid=(lon,lat)=>strictNum(lon)&&strictNum(lat)&&Number(lon)>=-126&&Number(lon)<=-113&&Number(lat)>=32&&Number(lat)<=43;
-const distance=(p,q)=>111195*Math.hypot((p.lon-q.lon)*Math.cos((p.lat+q.lat)*Math.PI/360),p.lat-q.lat);
-function parseCSV(text){
- const rows=[];let row=[],val="",q=false,closed=false;
- for(let i=0;i<text.length;i++){const c=text[i];
-  if(q){if(c==='"'){if(text[i+1]==='"'){val+='"';i++;}else{q=false;closed=true;}}else val+=c;continue;}
-  if(c==='"'&&!val&&!closed){q=true;continue;}
-  if(c===","||c==="\n"||c==="\r"){row.push(val);val="";closed=false;if(c!==","){if(c==="\r"&&text[i+1]==="\n")i++;if(row.some(x=>x!==""))rows.push(row);row=[];}continue;}
-  if(closed||c==='"')throw Error("Malformed CSV quoting.");val+=c;
- }
- if(q)throw Error("Unterminated quoted CSV field.");
- if(val||row.length){row.push(val);if(row.some(x=>x!==""))rows.push(row);}
- const keys=rows.shift()?.map(x=>x.trim().toLowerCase())||[];
- if(!keys.length||new Set(keys).size!==keys.length||keys.some(k=>!k))throw Error("CSV header is missing or duplicated.");
- return rows.map((r,i)=>{if(r.length!==keys.length)throw Error("CSV width mismatch at row "+(i+2));return Object.fromEntries(keys.map((k,j)=>[k,r[j]]));});
-}
-function importData(text,name){
- text=text.replace(/^\uFEFF/,"");
- if(name.toLowerCase().endsWith(".csv"))return {source_name:"",records:parseCSV(text)};
- if(!name.toLowerCase().endsWith(".json"))throw Error("Choose a CSV table or a schema-tagged JSON database export.");
- const x=JSON.parse(text);
- if(!x||!["lea-eddy-reference-import-v1","california-reference-import-v1"].includes(x.schema)||!Array.isArray(x.records))throw Error("Expected schema california-reference-import-v1 with a records array.");
- return x;
-}
-const units={formation_top:["ft","m"],formation_base:["ft","m"],paired_interval:["ft","m"],pressure_estimate:["psi","kpa"],mud_weight:["ppg"],location:["none"]};
-function classifyImport(raw,defaultSource,seen,prior,well,cut){
- const bad=[],warn=[];
- if(!raw||typeof raw!=="object"||Array.isArray(raw))return {bad:["Record must be an object"],warn,raw};
- const recordId=String(raw.record_id??"").trim(),full=String(raw.api??"").trim(),api=api8(full),kind=String(raw.kind??"").trim().toLowerCase(),unit=String(raw.unit??"").trim().toLowerCase(),crs=String(raw.crs??"").trim().toUpperCase(),source=String(raw.source_name||defaultSource||"").trim();
- if(!recordId)bad.push("Missing record_id");
- if(seen.get(recordId)>1)bad.push("Duplicate record_id in this upload");
- if(prior.has(recordId))warn.push("ID already exists in another imported dataset; kept separate");
- if(!api)bad.push("Expected a California API");
- if(!source)bad.push("Source name is required");
- if(!Object.hasOwn(units,kind)||!units[kind].includes(unit))bad.push("Unsupported kind/unit combination");
- if(kind!=="location"&&(!strictNum(raw.value)||Number(raw.value)<=0))bad.push("Expected a positive finite value");
- if(raw.observed_at&&!/^\d{4}-\d\d-\d\d$/.test(String(raw.observed_at)))bad.push("Use YYYY-MM-DD for observed_at");
- if(raw.observed_at&&/^\d{4}-\d\d-\d\d$/.test(String(raw.observed_at))){const dt=new Date(raw.observed_at+"T00:00:00Z");if(isNaN(+dt)||dt.toISOString().slice(0,10)!==raw.observed_at)bad.push("Invalid calendar date");}
- let coordinate=null,schematic=false;
- if(crs==="EPSG:4326"){if(!coordinateValid(raw.longitude,raw.latitude))bad.push("WGS84 coordinates missing or outside California screening bounds");else coordinate={lon:Number(raw.longitude),lat:Number(raw.latitude)};}
- else if(crs==="SCHEMATIC_FT"||crs==="SCHEMATIC_MI"){schematic=true;if(!strictNum(raw.x)||!strictNum(raw.y))bad.push("Schematic coordinates require numeric x and y");warn.push("Schematic coordinates not used for plotting");}
- else if(crs==="NONE"||crs==="API_PROXY"){if([raw.longitude,raw.latitude,raw.x,raw.y].some(v=>v!=null&&String(v).trim()!==""))bad.push("Coordinates supplied without a supported CRS");}
- else bad.push("Declare EPSG:4326, SCHEMATIC_FT, SCHEMATIC_MI, or NONE");
- const p=api&&well.get(api);let reason="",match=null;
- if(!p)reason="No unique WellSTAR API location";
- else if(cut?.[api])reason="Location withheld by the base map’s section check";
- else if(coordinate&&distance(coordinate,{lon:p.x,lat:p.y})>25){reason="Imported coordinate disagrees with WellSTAR proxy by more than 25 m";warn.push(reason);}
- else if(!bad.length){match=p;reason="Joined WellSTAR map point; not a surveyed collar or bottomhole location";}
- if(bad.length){match=null;reason="Validation failed";}
- return {id:recordId,api,full,kind,unit,crs,source,reason,match,bad,warn,raw};
-}
 
- const panel=$('nmIntegratedPanel'),body=$('nmEvidenceCards');
+ const body=$('nmEvidenceCards');
  const e=(tag,text,parent)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;parent?.append(el);return el};
  const details=(id,title,parent=body)=>{const d=e('details',null,parent);d.id=id;d.className='nm-integrated-card';e('summary',title,d);return d};
  const button=(parent,id,label,fn)=>{const b=e('button',label,parent);b.type='button';b.id=id;b.onclick=fn;return b};
@@ -76,135 +24,9 @@ function classifyImport(raw,defaultSource,seen,prior,well,cut){
  }
  function remember(){
   for(const id of fieldIds){const n=$(id);settings[id]=n.type==='checkbox'?n.checked:n.value}
-  settings.page=page;settings.source=sub.value;pref.engineering=settings;save();
+  pref.engineering=Object.fromEntries(fieldIds.map(id=>[id,settings[id]]));save();
  }
- const root=details('nm-reference-data','Reference data & local imports',panel);root.className='';panel.prepend(root);
- e('p','WellSTAR production and activity use the mapped surface location. CHECK · Formation tops and bottom holes are unavailable. Session imports never change public data or case results.',root);
- const pick=inp(root,'caRefDataset','Dataset','select',[['formation','Formation picks (shared point set)'],['production','Recovery reference production'],['activity','Recovery reference activity/status'],['upload','Local session imports']]);
- const sub=inp(root,'caRefSource','Reference source or formation','select');
- const query=inp(root,'caRefQ','Filter by API, ID, well or formation');query.placeholder='API or name';
- const plot=inp(root,'caRefPlot','Plot matched rows (first 1,500 in filter)','checkbox');
- const msg=note(root,'Open this panel to load the reference catalog.'), list=e('div',null,root);list.id='caRefRows';
- const pager=e('div',null,root),prev=button(pager,'caRefPrev','Previous',()=>{page--;render();remember()}),next=button(pager,'caRefNext','Next',()=>{page++;render();remember()}),pg=e('span','',pager);
- const info=e('div','',root);info.id='caRefDetail';info.setAttribute('aria-live','polite');
- const form=details('caImport','Preview a local CSV or JSON database export',root);
- e('p','CSV columns are record_id, api, kind, value, unit, crs, longitude, latitude, x, y, source_name and observed_at. JSON requires schema california-reference-import-v1, source_name and records. Use formation_top, formation_base or paired_interval (ft or m), pressure_estimate (psi or kPa), mud_weight (ppg) or location (none). Use EPSG:4326, API_PROXY, NONE, SCHEMATIC_FT or SCHEMATIC_MI. Plotting uses a visible WellSTAR API with surface coordinates. Supplied locations over 25 m away are withheld.',form);
- const file=inp(form,'caImportFile','Choose a local file','file');file.accept='.csv,.json,text/csv,application/json';
- const report=note(form,'No local file previewed.'),preview=e('pre','',form);
- const add=button(form,'caImportAdd','Add validated rows as a separate dataset',null);
- const backupButton=button(form,'caImportSave','Download current uploaded dataset as JSON',null);
- add.disabled=backupButton.disabled=true;
- e('p','Uploads stay in this browser session. Save a portable JSON copy to use them again.',form);
- let pending=null,importTicket=0,shownDataset=null,page=settings.page||0,rows=[],active=[],captured=null;
- const uploaded=[],importedIds=new Set(),overlay=L.layerGroup(),renderer=L.canvas({padding:.25});
  const showable=r=>!!r&&!r.local&&canSelect(r);
- function choices(){
-  const items=pick.value==='upload'?uploaded.map(x=>[x.hash,x.name]):pick.value==='formation'?[['','CHECK · No depth picks']]:
-    pick.value==='production'?[['','All reported histories'],...Object.keys(M.pools).sort().map(k=>[k,k])]:
-    [['','All WellSTAR statuses'],...Object.keys(M.status).sort().map(k=>[k,k])];
-  setOptions(sub.id,items.length?items:[['','No local dataset added']]);
- }
- function sourceRow(r){return pick.value==='upload'?r.match:r}
- function label(r){return pick.value==='upload'?r.id+' · '+r.kind+' · '+r.api:r.id+' · '+r.name+' · '+(pick.value==='activity'?r.status:r.operator)}
- function detail(r){
-  if(!rows.includes(r)||!isOn('well'))return;
-  const w=sourceRow(r);if(w&&!showable(w))return;
-  info.replaceChildren();e('strong',label(r),info);
-  const data=pick.value==='upload'?r.raw:{API:w.id,well:w.name,status:w.status,type:w.type,operator:w.operator,county:w.county,directional:w.directional,
-   ...(pick.value==='production'?{reported_points:w.points,oil_bbl:w.oil,gas_Mcf:w.gas,water_bbl:w.water,last_report:w.lastReport,production_months:w.prodMonths,injection_months:w.injMonths}:{spud:w.spud,notice:w.permit})};
-  note(info,pick.value==='upload'?r.reason:'WellSTAR surface only. CHECK · bottom hole unavailable.');
-  e('pre',JSON.stringify(data,null,2),info);
-  if(w)button(info,'caRefLocate','Locate well',()=>{if(showable(w))select(w)});
-  button(info,'caRefExport','Export selected feature to CSV',()=>{if(rows.includes(r)&&isOn('well')&&(!w||showable(w)))toCSV('reference',[data])});
- }
- function render(){
-  page=Math.max(0,Math.min(page,Math.ceil(rows.length/20)-1));list.replaceChildren();info.replaceChildren();
-  prev.disabled=page<=0;next.disabled=(page+1)*20>=rows.length;
-  pg.textContent=rows.length?' '+fmt(page*20+1)+'–'+fmt(Math.min((page+1)*20,rows.length))+' of '+fmt(rows.length):' 0 records';
-  for(const [i,r] of rows.slice(page*20,(page+1)*20).entries())button(list,'caRefRow'+i,label(r)+(sourceRow(r)?' · surface':' · CHECK · unlocated'),()=>detail(r));
- }
- function load(keepPage=false){
-  if(!keepPage)page=0;
-  const kind=pick.value,f=sub.value,q=query.value.trim().toLowerCase(),on=isOn('well');
-  rows=[];active=[];overlay.clearLayers();overlay.remove();
-  shownDataset=kind==='upload'?uploaded.find(x=>x.hash===f):null;
-  backupButton.disabled=!shownDataset;
-  query.disabled=!on||kind==='formation';plot.disabled=!on||kind==='formation';
-  if(kind==='formation')msg.textContent='CHECK · WellSTAR reports pool names, without a formation-top or interval-pick catalog.';
-  else if(!on)msg.textContent='Turn on Wells to search, locate or plot records.';
-  else if(kind==='upload'&&!shownDataset)msg.textContent='No session imports. Preview a file to add records.';
-  else {
-   const exact=api8(q);
-   const scope=kind==='upload'?shownDataset.rows:filtered;
-   rows=scope.filter(r=>{
-    if(kind==='upload'){
-     if(r.match&&!showable(r.match)||!r.match&&apiMap.has(r.api)&&!showable(apiMap.get(r.api)))return false;
-     return !q||r.api===exact||[r.id,r.api,r.kind,r.source,r.raw.name,r.raw.formation,r.match?.name].join(' ').toLowerCase().includes(q);
-    }
-    if(r.local)return false;
-    if(kind==='activity'&&f&&r.status!==f)return false;
-    if(kind==='production'&&(!(r.prodMonths||r.injMonths)||f&&!r.points?.some(a=>a[4]===f)))return false;
-    return !q||r.id===exact||contains(r,q);
-   });
-   if(plot.checked){
-    active=rows.filter(sourceRow).slice(0,1500);
-    for(const r of active) {
-     const w=sourceRow(r);
-     L.circleMarker([w.y,w.x],{renderer,radius:4*NMPointSize.getScale(),color:'#623ba2',fillColor:'#ccadf2',fillOpacity:.65,weight:1.5,bubblingMouseEvents:false})
-       .on('click',()=>{if(!plot.checked||!active.includes(r)||!showable(w))return;root.open=true;detail(r);select(w);info.scrollIntoView({block:'nearest'})}).addTo(overlay);
-    }
-    overlay.addTo(map);
-   }
-   msg.textContent=fmt(rows.length)+' filtered · '+fmt(active.length)+' plotted · '+(kind==='upload'?'Separate local dataset.':'WellSTAR records. CHECK · No separate Recovery source in this release.');
-  }
-  render();summary();selection();
- }
- function importSetup(){
-  const save=backupButton;
-   const keyAwait=async(f)=>{const b=await f.arrayBuffer();if(!crypto?.subtle)throw Error("File hashing unavailable in this browser context.");const sig=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b))).map(x=>x.toString(16).padStart(2,"0")).join("");return [new TextDecoder("utf-8",{fatal:true}).decode(b),sig];};
- file.onchange=async()=>{
-  const ticket=++importTicket;pending=null;add.disabled=true;preview.textContent="";
-  const f=file.files[0];if(!f)return;
-  if(f.size>10*1024*1024){report.textContent="File exceeds the 10 MiB preview limit.";return;}
-  report.textContent="Validating local file…";
-  try{
-   if(!isOn('well'))throw Error('Turn on Wells to match imported records.');await obtain('well');const [text,hash]=await keyAwait(f);if(ticket!==importTicket)return;
-   if(uploaded.some(x=>x.hash===hash))throw Error("This exact file is already in the session.");
-   const data=importData(text,f.name);if(!data.records.length||data.records.length>25000)throw Error("Preview requires 1–25,000 rows.");
-   const seen=new Map();for(const x of data.records){const k=String(x?.record_id??"").trim();seen.set(k,(seen.get(k)||0)+1);}
-   const rows=data.records.map(r=>classifyImport(r,data.source_name,seen,importedIds,apiMap,{}));
-   const ancestors=[...new Set([data.original_file_sha256,...(Array.isArray(data.declared_ancestor_sha256)?data.declared_ancestor_sha256:[])].filter(x=>typeof x==="string"&&/^[a-f0-9]{64}$/i.test(x)))].slice(0,32);
-   pending={name:f.name,hash,rows,ticket,ancestors};const clean=rows.filter(r=>!r.bad.length);
-   report.textContent=rows.length+" rows; "+clean.length+" eligible to add; "+(rows.length-clean.length)+" rejected; "+clean.filter(r=>r.match&&canSelect(r.match)).length+" plot-proxy eligible. Nothing added yet.";
-   preview.textContent=rows.slice(0,20).map(r=>(r.id||"(missing ID)")+" "+(r.bad?.join("; ")||r.reason)+(r.warn?.length?" | "+r.warn.join("; "):"")).join("\n");
-   add.disabled=!clean.length;
-  }catch(err){if(ticket===importTicket){pending=null;report.textContent=err.message||String(err);}}
- };
- function commit(){
-  if(!pending||pending.ticket!==importTicket||add.disabled)return;
-  const p=pending;pending=null;add.disabled=true;
-  if(uploaded.some(x=>x.hash===p.hash)){report.textContent="Already added. Nothing replaced.";return;}
-  const rows=p.rows.filter(r=>!r.bad.length);
-  if(!rows.length)return;
-  for(const r of rows)importedIds.add(r.id);
-  uploaded.push({name:p.name,hash:p.hash,ancestors:p.ancestors,rows,rejected:p.rows.filter(r=>r.bad.length)});
-  report.textContent="Added "+rows.length+" validated rows in a separate session dataset. Rejected rows remain in the import receipt; nothing overwritten.";
-  pick.value='upload';choices();sub.value=p.hash;load();remember();
- }
- function backup(){
-  if(!shownDataset)return;
-  const x=shownDataset;const data={schema:"california-reference-import-v1",source_name:x.name,original_file_sha256:x.hash,declared_ancestor_sha256:x.ancestors,records:x.rows.map(r=>({...r.raw,source_name:r.source})),rejected:x.rejected.map(r=>({record:r.raw,reason:r.bad}))};
-  const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=e("a",null,document.body);a.href=u;a.download="California-reference-session-import.json";a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);
- }
-
-  add.onclick=commit;backupButton.onclick=backup;
- }
- importSetup();
- [pick,query,plot].forEach(persist);choices();if([...sub.options].some(o=>o.value===settings.source))sub.value=settings.source;
- pick.onchange=()=>{choices();load()};sub.onchange=plot.onchange=()=>load();query.oninput=()=>{load();remember()};
- root.addEventListener('toggle',()=>{if(root.open)load(true)});
- root.addEventListener('change',ev=>{ev.stopPropagation();remember()});
-
  const geo=details('caGeoEvidence','Reporting pool and API lookup'),pres=details('caPressure','Mud weight and pressure');
  const coverage=details('caCellEvidence','Grid summary and coverage'),online=details('caOnline','Online WellSTAR · offline cache');
  const formCode=inp(geo,'caGeoCode','Reporting pool','select'),fq=inp(geo,'caGeoFilter','Filter reporting pools');
@@ -254,7 +76,6 @@ function classifyImport(raw,defaultSource,seen,prior,well,cut){
   if(!cell){counts.textContent='Select a section or township on the map to see counts from location-backed enabled layers.';return []}
   if(!force&&!coverage.open){counts.textContent=cell.name;return []}
   const groups=['well','facilities','permits'].filter(isOn).map(k=>[names[k],visible(k)]);
-  if(active.length)groups.push(['Reference plot',active.map(sourceRow)]);
   const result=groups.map(([layer,pts])=>({grid_cell:cell.name,grid_id:cell.id,layer,visible_point_features:pts.reduce((n,r)=>n+Number(inside(cell,r)),0),scope:'Enabled surface points inside the surveyed cell. No production or legal inference.'}));
   counts.innerHTML='<b>'+esc(cell.name)+'</b>'+table(result.map(row=>[row.layer,row.visible_point_features]))+(result.length?'Counts cover enabled points only. No inference about production or title.':'Turn on a location-backed point layer.');
   out.disabled=!result.length;return result;
@@ -308,7 +129,7 @@ function classifyImport(raw,defaultSource,seen,prior,well,cut){
   const states=[];
   if(pressure.checked)states.push('Mud weight / pressure');
   const status=states.length?'CHECK · No bundled observations for '+states.join(', ')+'.':'Evidence overlays off.';
-  $('nmActiveEvidence').textContent=(active.length?fmt(active.length)+' reference points plotted. ':'')+(states.length||!active.length?status:'');
+  $('nmActiveEvidence').textContent=status;
   for(const n of [qty,county,direction,pq,lo,hi,mudLocate])n.disabled=!pressure.checked;
   mudStatus.textContent=pressure.checked?(lo.value&&hi.value&&+lo.value>+hi.value?'Minimum exceeds maximum. ':'')+'CHECK · '+qty.selectedOptions[0].text+' has no source stations.':'Layer off. Missing TVD means pressure is unknown.';
  }
@@ -316,8 +137,7 @@ function classifyImport(raw,defaultSource,seen,prior,well,cut){
  options();persist(formCode);
  body.addEventListener('input',ev=>{if(ev.target===fq)options();if(ev.target.closest('#caGeoEvidence'))findStatus.replaceChildren();summary();remember()});
  body.addEventListener('change',()=>{summary();remember()});
- window.addEventListener('nm-point-size-change',()=>{overlay.eachLayer(m=>m.setRadius(4*NMPointSize.getScale()))});
- function sync(){findStatus.replaceChildren();onlineSync();if(root.open||plot.checked||active.length||rows.length)load(true);else{selection();summary()}}
- window.CAEngineering={sync,selection,plotCount:()=>active.length};
- sync();
+ function sync(){findStatus.replaceChildren();onlineSync();selection();summary()}
+ window.CAEngineering={sync,selection};
+ remember();sync();
 })();
