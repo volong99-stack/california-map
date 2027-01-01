@@ -22,13 +22,14 @@ function choices(){
  if(isOn('agreements'))available.splice(available.findIndex(k=>!['section','township','well','facilities','Lease'].includes(k))<0?available.length:available.findIndex(k=>!['section','township','well','facilities','Lease'].includes(k)),0,'agreements');
  if(isOn('surface'))available.push('surface');
  if(isOn('production'))available.push('reported');
- if(isOn('well'))available.push('mine',...($('lyStartupRank').checked?['startup']:[]),'idle','standing');
+ if(isOn('well'))available.push('mine',...($('lyStartupRank').checked?['startup']:[]),'idle','idleExcluded','standing');
  return available;
 }
 function listData(){
  if(view==='mine')return myRows();
  if(view==='startup')return filtered.filter(r=>!r.local&&r.startup!=null).sort((a,b)=>b.startup-a.startup);
  if(view==='idle')return filtered.filter(r=>!r.local&&r.idle).sort((a,b)=>b.zeroMonths-a.zeroMonths);
+ if(view==='idleExcluded')return filtered.filter(excludedFromIdle);
  if(view==='standing'){
   const ops=new Map();
   for(const r of filtered)if(!r.local){
@@ -47,30 +48,57 @@ function openList(what,k,q=''){
  $('layerListFilterOn').checked=true;$('activeLayerList').open=true;
  showList();$('activeLayerList').scrollIntoView({block:'start'});save();
 }
+function idleExclusionLabel(){
+ return $('fIdle').checked?'View excluded wells (clears idle filters)':'View excluded wells';
+}
+function showIdleExclusions(){
+ if(!isOn('well'))return;
+ if($('fIdle').checked){
+  $('fIdle').checked=$('fProducerOnly').checked=false;
+  refresh();
+ }
+ openList('layers','idleExcluded');
+ // The floating panel can obscure the rows and their export button.
+ const panel=$('nocap-panel');
+ if(panel&&!panel.hidden){
+  const box=panel.getBoundingClientRect(),list=$('activeLayerList').getBoundingClientRect();
+  if(box.left<list.right&&box.right>list.left&&box.top<list.bottom&&box.bottom>list.top)$('nocap-close').click();
+ }
+ $('layerListChoice').focus({preventScroll:true});
+}
+$('showIdleExcluded').onclick=showIdleExclusions;
 function showList(){
  const ks=choices();
+ if(view==='idleExcluded'&&$('fIdle').checked)view='idle';
  if(!ks.includes(view)){view=ks[0];page=0}
  const base=map.hasLayer(baseStreet)?'Street basemap (Esri)':map.hasLayer(baseSat)?'Satellite (Esri)':map.hasLayer(ownBase)?'Surface ownership (BLM SMA, plain background)':'No basemap (offline)';
- $('layersOnList').innerHTML=[base,...ks.filter(k=>!['mine','startup','idle','standing','reported','surface'].includes(k)).map(k=>names[k])].map(n=>'<li>'+esc(n)+'</li>').join('');
- setOptions('layerListChoice',ks.map(k=>[k,names[k]]));$('layerListChoice').disabled=!view;
+ $('layersOnList').innerHTML=[base,...ks.filter(k=>!['mine','startup','idle','idleExcluded','standing','reported','surface'].includes(k)).map(k=>names[k])].map(n=>'<li>'+esc(n)+'</li>').join('');
+ setOptions('layerListChoice',ks.map(k=>[k,k==='idleExcluded'&&$('fIdle').checked?idleExclusionLabel():names[k]]));$('layerListChoice').disabled=!view;
  if(view)$('layerListChoice').value=view;
  $('layerListQuery').value=queries[view]||'';$('layerListQuery').disabled=!view||!$('layerListFilterOn').checked;
  const q=$('layerListQuery').disabled?'':$('layerListQuery').value.trim().toLowerCase(),source=view?listData():[];
  const terms=q.split(/\s+/).map(t=>t.replaceAll('-',''));
  allRows=!q?source:source.filter(r=>contains(r,q)||terms.every(t=>contains(r,t)));
+ const note=$('idleExcludedNote');
+ note.hidden=view!=='idleExcluded';
+ if(!note.hidden){
+  const counts=new Map();
+  for(const r of allRows)counts.set(r.type,(counts.get(r.type)||0)+1);
+  note.textContent='Unranked · Active or Idle wells with more than 3 confirmed zero months. Review injection volumes separately. '+[...counts].sort(([a],[b])=>a.localeCompare(b)).map(([type,n])=>type+' '+fmt(n)).join(' · ');
+ }
  $('listExportResult').textContent='';pageRows();
 }
 function pageRows(){
  page=Math.min(Math.max(0,Math.ceil(allRows.length/perPage)-1),page);
  const start=page*perPage,rows=allRows.slice(start,start+perPage);
  $('layerRowsCount').textContent=rows.length?fmt(start+1)+'-'+fmt(start+rows.length)+' of '+fmt(allRows.length)+' matches':'0 matches';
- $('layerRows').innerHTML=rows.map((r,i)=>'<button type="button" data-row="'+(start+i)+'">'+esc([r.id,r.name,r.disposition||r.status, fed.includes(r.layer)?r.status:null,mlrsLayer[r.layer]&&!r.g?'CHECK · no polygon':null,r.operator||r.OperatorName,view==='idle'?r.zeroMonths+' months':view==='startup'?fmt(r.startup)+' bbl/d':view==='standing'?fmt(r.count)+' wells':r.kind].filter(Boolean).join(' · '))+'</button>').join('');
+ $('layerRows').innerHTML=rows.map((r,i)=>'<button type="button" data-row="'+(start+i)+'">'+esc([r.id,r.name,r.disposition||r.status, fed.includes(r.layer)?r.status:null,mlrsLayer[r.layer]&&!r.g?'CHECK · no polygon':null,r.operator||r.OperatorName,view==='idle'?r.zeroMonths+' months':view==='idleExcluded'?r.type+' · '+r.zeroMonths+' zero months':view==='startup'?fmt(r.startup)+' bbl/d':view==='standing'?fmt(r.count)+' wells':r.kind].filter(Boolean).join(' · '))+'</button>').join('');
  $('layerRows').scrollTop=0;$('layerPrev').disabled=!page;$('layerNext').disabled=start+rows.length>=allRows.length;
  $('exportLayer').disabled=!allRows.length;$('exportLayer').textContent='Export all '+fmt(allRows.length)+' matches to CSV';
  pref.list={view,page,queries,filter:$('layerListFilterOn').checked};
 }
 $('layerListFilterOn').checked=pref.list?.filter!==false;
-$('layerListChoice').onchange=e=>{view=e.target.value;page=0;showList();save()};
+$('layerListChoice').onchange=e=>{if(e.target.value==='idleExcluded')return showIdleExclusions();view=e.target.value;page=0;showList();save()};
 $('layerListFilterOn').onchange=()=>{page=0;showList();save()};
 $('layerListQuery').oninput=delay(()=>{queries[view]=$('layerListQuery').value;page=0;showList();save()});
 $('clearLayerListQuery').onclick=()=>{queries[view]='';page=0;showList();save()};
@@ -94,7 +122,7 @@ function exportRow(r,detail=false){
  return obj;
 }
 $('exportLayer').onclick=()=>{if(!choices().includes(view))return;
- toCSV(view,['well','mine','startup','idle','standing'].includes(view)?allRows:allRows.map(r=>exportRow(r)));
+ toCSV(view,['well','mine','startup','idle','idleExcluded','standing'].includes(view)?allRows:allRows.map(r=>exportRow(r)));
  $('listExportResult').textContent='CSV download started · '+fmt(allRows.length)+' records.'};
 $('exportDetail').onclick=()=>{if(canSelect(selected)){toCSV(selected.id,[exportRow(selected,true)]);$('detailExportResult').textContent='CSV download started · 1 selected feature.'}};
 function fold(el,value){
@@ -152,6 +180,7 @@ async function select(r,zoom=true,records=[],ll=null){
   s+='<div class="tools"><button id="choose">'+(picked.has(r.id)?'Remove from':'Add to')+' My wells</button><button id="hideOne">Hide well</button><button id="isolate">Isolate well</button>'+(r.local?'':link('WellSTAR record ↗','https://secure.conservation.ca.gov/WellSearch/Details?api='+r.id))+'</div>';
   if(!r.local)s+='<div class="tools"><button type="button" id="well-archive" data-archive-api="04'+esc(r.id)+'">Monthly records · 1977–2026</button><span class="muted">Check reporting suffixes for this surface prefix</span></div>';
   s+=table([['API',r.id],['WellSTAR surface API',r.local?'':'04'+r.id],['Status',r.status],['Well type',r.type],['Operator',r.operator],['Lease name',r.lease],['County / area',r.county],['Field',r.field],['Field area',r.area],['Location',r.y+', '+r.x],['Source',r.source],['Survey',r.town&&r.town+' '+r.section],['Directional',r.directional],['Endpoint / path',r.geometrySource],['Idle source status',r.status],['Producer-only idle screen',r.local?null:r.producerIdle?'Eligible':!['Oil & Gas','Gas','Dry Gas','Liquefied Gas'].includes(r.type)?'Outside producer-only scope · CHECK':!r.prodMonths?'CHECK · no reported history':'No qualifying streak in snapshot'],['Spud',r.spud],['Latest approved notice',r.permit],['Surface',r.surface],['Jurisdiction',r.jurisdiction],['Confirmed idle months',r.idle?r.zeroMonths:null],['Last WellSTAR report (2020+)',monthText(r.lastReport)],['Latest positive oil/gas',monthText(r.lastReportedProd)],['Latest positive injection',monthText(r.lastReportedInj)],['Oil since 2020 (bbl)',r.oil],['Gas since 2020 (Mcf)',r.gas],['Water since 2020 (bbl)',r.water],['Injected water/steam',r.injFluid],['Injected gas/air',r.injGas],['Startup (bbl/day)',r.startup],['Jun–Aug (bbl/day)',r.oil3]]);
+  if(excludedFromIdle(r))s+='<div class="note">Excluded from the idle ranking · '+esc(r.type)+' · '+fmt(r.zeroMonths)+' confirmed zero months. Review injection volumes separately.</div>';
   if(r.directional==='Y')s+='<div class="note">Directional surface point only. No completed interval was verified for holding credit.</div>';
   if(r.operator&&!r.local)s+='<button id="opLink" class="link">Other visible wells operated by '+esc(r.operator)+'</button>';
   if(r.points?.length)s+='<h3>Reporting points and pools</h3>'+r.points.map(p=>'<div>'+esc(p[0])+' · '+esc(p[1])+'/'+esc(p[2])+'/'+esc(p[3])+' · <b>'+esc(p[4])+'</b></div>').join('');

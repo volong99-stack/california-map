@@ -6,7 +6,9 @@ WellSTAR locations are surface points. Directional flags do not provide bearings
 
 Download and extract the repository, then open **index.html** in current Chrome or Edge. Keep all files together. Esri street and satellite tiles need an internet connection. The packaged map and analysis work offline. External records and background source checks use the network.
 
-Open **Data freshness** to see the installed vintages and source checks. On a local Windows copy, run **mapfresh/Start checks.pyw** once per session to enable a check on each open. A hosted copy reads its latest published manifest. If no checker is available, the map keeps the installed data and warns you. See [freshness setup and update limits](mapfresh/README.md).
+Open **Data freshness** for the source vintage, check time and evidence. On each web open, the map reads the latest published check and activates verified replacements together. A downloaded copy shows the check saved with the release. For live checks on Windows, start **mapfresh/Start checks.pyw** once per session. Missing or expired evidence leaves a warning and the installed data in place. See [freshness setup and update limits](mapfresh/README.md).
+
+**Idle wells** ranks 17,430 wells. Another 6,612 meet the same four-month zero threshold but belong to injection or disposal classes. Use **View excluded wells** to inspect and export them separately. The [class breakdown](sources.html#idle) explains the treatment of cyclic steam and other dual-reporting wells.
 
 The December 31, 2026 oil and gas snapshot contains 242,689 WellSTAR APIs, 516 field polygons and 439 authorized federal cases. The WellSTAR screening extracts start in January 2020. The common screening month is August 2026. Reporting after that date is incomplete. CHECK means evidence or review is still needed. No state or private mineral lease layer is supplied.
 

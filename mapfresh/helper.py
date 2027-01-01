@@ -129,9 +129,8 @@ if __name__ == '__main__':
                    help='Refresh this static checkout and generate its same-origin status.json.')
     args = p.parse_args()
     if args.publish_manifest:
-        if 'mapfresh/local.js' in View(PRIMARY).body:
+        if 'mapfresh/local.js' in View(PRIMARY).body or (PRIMARY / 'mapfresh/local.js').exists():
             raise ValueError('Use a separate clean checkout for static hosting. Local settings must stay private.')
-        result = runner.cycle(PRIMARY)
-        atomic(PRIMARY / 'mapfresh/status.json', encode(result).encode())
+        runner.cycle(PRIMARY, published=True)
     else:
         serve()

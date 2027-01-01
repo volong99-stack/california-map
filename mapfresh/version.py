@@ -18,6 +18,7 @@ from arcgis import physical_stage
 HOME = Path(__file__).absolute().parent
 PRIMARY = HOME.parent
 TAG = '<script type="application/json" id="ca-version">'
+SNAPSHOT = '<script type="application/json" id="ca-snapshot">'
 END = '</script>'
 # Independent facility and MLRS display layers only. Their adapters verify
 # identity, coordinates and all inputs before returning the staged files.
@@ -128,12 +129,12 @@ class View:
             if path != path.resolve(strict=True) or digest(path) != check:
                 raise ValueError('Installed layer changed outside its manifest: ' + rel)
 
-    def commit(self, outputs, pins, stage):
-        """All candidate files already passed the source-specific verification."""
+    def prepare(self, outputs, pins, stage):
+        """Write immutable verified objects. No reader can see a new route yet."""
         physical_stage(stage)
         self.check()
         if not outputs and pins == self.meta['pins']:
-            return self.meta['id']
+            return self.meta
         meta = json.loads(encode(self.meta))
         meta.setdefault('hashes', {})
         edition = secrets.token_hex(12) if outputs else self.meta['id']
@@ -151,7 +152,7 @@ class View:
                     raise ValueError('Untrusted staged file')
                 key = digest(file)
                 if key == self.meta.get('hashes', {}).get(rel, self.baseline.get(rel)):
-                    continue
+                    raise ValueError('No change in verified layer bytes')
                 # These are FINAL immutable objects. No unverified staging on mirrors.
                 item = dest / (key + Path(rel).suffix)
                 data = file.read_bytes()
@@ -164,11 +165,33 @@ class View:
                 meta['routes'][rel] = item.relative_to(self.root).as_posix()
                 meta['hashes'][rel] = key
         meta.update(pins=pins, id=edition)
-        content = bind(self.body, self.meta, meta)
-        if manifest(content) != meta:
-            raise ValueError('Version manifest readback failed')
         self.check()
         if self.index.read_bytes() != self.body.encode('utf-8'):
             raise ValueError('Concurrent map change, retry required')
+        return meta
+
+    def commit(self, outputs, pins, stage):
+        meta = self.prepare(outputs, pins, stage)
+        content = bind(self.body, self.meta, meta)
+        if manifest(content) != meta:
+            raise ValueError('Version manifest readback failed')
         atomic(self.index, content.encode('utf-8'))
-        return edition
+        return meta['id']
+
+    def publish(self, state):
+        """The web release stays pinned. Only the new status pointer selects objects."""
+        if self.meta['routes'] or self.meta['pins'] or 'mapfresh/local.js' in self.body:
+            raise ValueError('Publish only from an unmodified release without local settings')
+        if (not state['complete'] or self.body.count(SNAPSHOT) != 1
+                or digest(public_file('mapfresh/installed.json')) != self.meta['installedSha256']):
+            raise ValueError('Incomplete or mismatched release')
+        self.check()
+        if self.index.read_bytes() != self.body.encode('utf-8'):
+            raise ValueError('Concurrent map change, retry required')
+        text = encode(state)
+        # A downloaded file:// copy can read this dated receipt without fetch or
+        # executing a script. It cannot activate hosted objects from this copy.
+        before, rest = self.body.split(SNAPSHOT)
+        page = before + SNAPSHOT + text + END + rest.split(END, 1)[1]
+        atomic(self.index, page.encode('utf-8'))
+        atomic(public_file('mapfresh/status.json'), text.encode('utf-8'))

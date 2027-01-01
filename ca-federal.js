@@ -835,7 +835,7 @@ window.NMLeasePick={mount};
   ];
 
   function idleCounts(rows) {
-    var c = { all: rows.length, active: 0, ta: 0, "ta-expired": 0, plugged: 0, other: 0 };
+    var c = { all: rows.length, active: 0, idle: 0, ta: 0, "ta-expired": 0, plugged: 0, other: 0 };
     rows.forEach(function (r) { c[r.bucket] = (c[r.bucket] || 0) + 1; });
     return c;
   }
@@ -874,7 +874,10 @@ window.NMLeasePick={mount};
     });
 
     list.textContent = "";
-    list.appendChild(el("div", {class:"nocap-idle-note"}, "WellSTAR Active or Idle. More than three consecutive confirmed zero months through August 2026. Missing and estimated months break the streak. Federal requires evidence for surface and minerals. CHECK · no California TA or TA-expiry field. Plugged and other statuses are outside this cohort. Days count from the last reported producing month through today, where known."));
+    var review = el("button", {type:"button", class:"nocap-chip"}, idleExclusionLabel());
+    review.onclick = showIdleExclusions;
+    chips.appendChild(review);
+    list.appendChild(el("div", {class:"nocap-idle-note"}, "Injection and disposal wells, including cyclic steam, are excluded because oil and gas alone cannot establish inactivity. WellSTAR Active or Idle. More than three consecutive confirmed zero months through August 2026. Missing and estimated months break the streak. Federal requires evidence for surface and minerals. CHECK · no California TA or TA-expiry field. Plugged and other statuses are outside this cohort. Days count from the last reported producing month through today, where known."));
     var table = el("table", { class: "nocap-idle-table" });
     var displayed=filtered, initial=shown, searchPage=IDLE_PAGE, activeQuery="";
     var order=ncListOrder(filtered,function(r){return [r.api,"04"+r.api+"0000",r.kind,r.name,r.operator,r.jurisdiction,r.surface,r.mineral,r.county,r.status];},

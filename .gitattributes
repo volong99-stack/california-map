@@ -9,6 +9,7 @@ history/** -text
 sublayers/** -text
 update-data/** -text
 mapfresh/sources.js -text
+mapfresh/installed.json -text
 mapfresh/versions/** -text
 coverage/** -text
 # Preserve spaces and embedded line breaks inside the public CSV's quoted fields.

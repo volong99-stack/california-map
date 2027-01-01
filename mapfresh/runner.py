@@ -60,15 +60,12 @@ def collect(source, stage):
     url = source['url']
     if urlsplit(url).scheme != 'https':
         raise ValueError('Expected an HTTPS source')
-    # Catalog-only items, archive members and live lookups have no installed
-    # file-level pin. Their reachability is never a certification of currency.
-    method = 'HEAD' if kind in ('catalog', 'manual') else 'GET'
-    with request.urlopen(request.Request(url, headers=HEADERS, method=method), timeout=45) as response:
+    if kind != 'file':
+        raise NotImplementedError(source['reason'])
+    with request.urlopen(request.Request(url, headers=HEADERS), timeout=45) as response:
         if urlsplit(response.geturl()).scheme != 'https':
             raise ValueError('Insecure download redirect')
-        if method == 'HEAD':
-            raise NotImplementedError(source['reason'])
-        if kind != 'file' or response.status != 200:
+        if response.status != 200:
             raise ValueError('Unsupported or incomplete download')
         if not source.get('allowHtml') and 'text/html' in response.headers.get('Content-Type', '').lower():
             raise arcgis.ArcUnavailable('Agency returned a web page instead of the source file')
@@ -87,16 +84,21 @@ def collect(source, stage):
                     modified=response.headers.get('Last-Modified'), path=str(path))
 
 
-def cycle(root=PRIMARY, observe=collect, progress=None, apply=True, entries=None):
+def cycle(root=PRIMARY, observe=collect, progress=None, apply=True, entries=None, published=False):
     root = public_root(root)
     spool = staging_area()
     with run_lock(spool), tempfile.TemporaryDirectory(prefix='stage-', dir=spool) as tmp:
         stage = physical_stage(Path(tmp))
         view = View(root)
+        if published and (entries is not None or view.meta['routes'] or view.meta['pins']
+                          or 'mapfresh/local.js' in view.body or (root / 'mapfresh/local.js').exists()):
+            raise ValueError('Use the full registry and a clean release for publication')
         sources = registry() if entries is None else entries
         pins = dict(view.meta['pins'])
         state = dict(schema=1, started=now(), base=view.meta['id'], active=view.meta['id'],
                      complete=False, rows={}, run=secrets.token_hex(10))
+        if published:
+            state.update(schema=2, edition=view.meta)
         rows, observations = state['rows'], {}
         display = {s['id']: s for s in sources if s['id'] in ancillary.SERVICES}
         group = {s['id']: s for s in sources if s['id'] in facilities.SERVICES}
@@ -114,6 +116,10 @@ def cycle(root=PRIMARY, observe=collect, progress=None, apply=True, entries=None
 
         def finish():
             state.update(complete=True, completed=now())
+            if published:
+                if set(rows) != {s['id'] for s in sources}:
+                    raise ValueError('Incomplete publication')
+                view.publish(state)
             publish()
             return state
 
@@ -125,17 +131,14 @@ def cycle(root=PRIMARY, observe=collect, progress=None, apply=True, entries=None
                 record(s, 'STALE', short(error))
             return finish()
 
-        # Merge identical HEAD requests (notably the individual historical
-        # members of one archive). Keep separate rows and reasons in the UI.
+        # A reachable catalog entry or archive cannot certify a member.
         with (futures.ThreadPoolExecutor(max_workers=2) as spatial,
-              futures.ThreadPoolExecutor(max_workers=3) as files,
-              futures.ThreadPoolExecutor(max_workers=3) as lookups):
-            jobs, shared = {}, {}
+              futures.ThreadPoolExecutor(max_workers=3) as files):
+            jobs = {}
             for s in sources:
                 if s['kind'] in ('catalog', 'manual'):
-                    if s['url'] not in shared:
-                        shared[s['url']] = lookups.submit(observe, s, stage)
-                    job = shared[s['url']]
+                    record(s, 'UNVERIFIABLE', s['reason'])
+                    continue
                 else:
                     pool = spatial if s['kind'] == 'arcgis' else files
                     job = pool.submit(observe, s, stage)
@@ -158,31 +161,44 @@ def cycle(root=PRIMARY, observe=collect, progress=None, apply=True, entries=None
                         elif key not in group and key not in display:
                             record(s, 'STALE', 'Source digest changed. A coordinated rebuild of dependent data is required.')
                     except (arcgis.ArcUnavailable, URLError, TimeoutError, ConnectionError) as error:
-                        record(s, 'UNAVAILABLE', short(error))
+                        record(s, 'UNVERIFIABLE' if published else 'UNAVAILABLE', short(error))
                     except NotImplementedError as error:
                         record(s, 'UNVERIFIABLE', s.get('reason') or short(error))
                     except Exception as error:
-                        record(s, 'STALE', short(error))
+                        # A truncated file or invalid service response does not
+                        # establish that the installed source actually changed.
+                        record(s, 'UNVERIFIABLE' if published else 'STALE', short(error))
                 publish()
 
         # Validate each independent projection first. A single manifest change
         # makes every accepted projection visible together on the next open.
         changed = (set(group) | set(display)) - set(rows)
         outputs, counts_by_id = {}, {}
-        try:
-            if changed.intersection(group):
+        # Reject a failed input with its dependencies, independently of other
+        # adapters. Commit all surviving candidates in one manifest or none.
+        affected = changed.intersection(group)
+        if affected:
+            try:
                 if set(group) != set(facilities.SERVICES) or not set(group) <= set(observations):
                     raise ValueError('Incomplete facility group. No partial update allowed.')
                 if any(rows[k]['status'] != 'FRESH' for k in group if k in rows):
                     raise ValueError('One or more facility inputs failed validation.')
                 output, counts = facilities.verify(observations, group, view, stage)
                 outputs['data/facilities.js'] = output
-                for key in changed.intersection(group):
+                for key in affected:
                     counts_by_id[key] = counts
-            for key in sorted(changed.intersection(display)):
+            except Exception as error:
+                for key in affected:
+                    record(group[key], 'STALE', 'Facility update refused. ' + short(error))
+        for key in sorted(changed.intersection(display)):
+            try:
                 output, counts = ancillary.verify(observations[key], display[key], view, stage)
                 outputs['data/' + ancillary.SERVICES[key] + '.js'] = output
                 counts_by_id[key] = counts
+            except Exception as error:
+                record(display[key], 'STALE', 'Layer update refused. ' + short(error))
+        changed = set(counts_by_id)
+        try:
             if changed:
                 if not apply:
                     raise ValueError('Observation-only pass. No update installed.')
@@ -190,9 +206,14 @@ def cycle(root=PRIMARY, observe=collect, progress=None, apply=True, entries=None
                     obs = observations[key]
                     pins[key] = {k: obs[k] for k in ('sha256', 'idsSha256', 'count')}
                     pins[key].update(retrieved=obs['checked'], vintage='Verified revision ' + obs['sha256'][:12])
-                state['active'] = view.commit(outputs, pins, stage)
+                if published:
+                    state['edition'] = view.prepare(outputs, pins, stage)
+                    state['active'] = state['edition']['id']
+                else:
+                    state['active'] = view.commit(outputs, pins, stage)
                 for key in changed:
                     record((group | display)[key], 'UPDATED',
+                           'Verified replacement for this release.' if published else
                            'Layer verified and committed. Reload to use it.', counts_by_id[key])
             else:
                 view.check()

@@ -9,7 +9,7 @@ const key='california-map-v1',readPref=()=>{try{return JSON.parse(localStorage.g
 let pref=readPref(),picked=new Set(pref.picked||[]),hidden=new Set(pref.hidden||[]),manual=pref.manual||[],selected=null,loading=0,ready=false,version=0;
 // Recover the previous local setting once, before the next save uses the new control ID.
 if(pref.values && pref.values.lyAnalyst == null)pref.values.lyAnalyst=pref.values[atob("bHlMb25nVm8=")];
-const names={well:'Wells',permits:'Permits / notices',facilities:'Facilities',field:'Oil & gas fields',Lease:'BLM leases',CA:'Communitization agreements',Unit:'Units',PA:'Participating areas',county:'County boundaries',production:'Production grid',labels:'PLSS labels',surface:'Surface ownership',section:'Sections',township:'Townships',claims:'Mining claims',row:'Rights of way',geothermal:'Geothermal leases',materials:'Mineral materials',nonenergy:'Non-energy leasables',acquisitions:'Acquisitions',lua:'Land use permits / leases',plans:'Locatable plans',notices:'Locatable notices',idle:'Idle wells – ranked',startup:'Startup-rate ranking',standing:'Operator activity',mine:'My wells',reported:'Reported areas'};
+const names={well:'Wells',permits:'Permits / notices',facilities:'Facilities',field:'Oil & gas fields',Lease:'BLM leases',CA:'Communitization agreements',Unit:'Units',PA:'Participating areas',county:'County boundaries',production:'Production grid',labels:'PLSS labels',surface:'Surface ownership',section:'Sections',township:'Townships',claims:'Mining claims',row:'Rights of way',geothermal:'Geothermal leases',materials:'Mineral materials',nonenergy:'Non-energy leasables',acquisitions:'Acquisitions',lua:'Land use permits / leases',plans:'Locatable plans',notices:'Locatable notices',idle:'Idle wells – ranked',idleExcluded:'Excluded from idle – injection / disposal',startup:'Startup-rate ranking',standing:'Operator activity',mine:'My wells',reported:'Reported areas'};
 const fed=['Lease','CA','Unit','PA'],extra=['row','materials','nonenergy','acquisitions','lua','claims','geothermal','plans','notices'];
 const colors={well:'#10574f',facilities:'#984784',permits:'#0c8299',field:'#af6f12',county:'#50636d',Lease:'#a43133',CA:'#126241',Unit:'#804fa1',PA:'#387bab',production:'#2171b5',surface:'#7c6a38',section:'#335b79',township:'#335b79',...Object.fromEntries(extra.map((k,i)=>[k,['#935438','#6656a5','#586b26','#ac5f87','#36557f','#9c7328','#c04539','#24876d','#416086'][i]]))};
 const wc={Active:'#178055',Idle:'#e28312',Canceled:'#9e5267',New:'#078bcc',Plugged:'#626979',PluggedOnly:'#48576c',NotCalGEMJurisdiction:'#87529a',Unknown:'#8e837e',Local:'#cf2b5e'};
@@ -168,6 +168,10 @@ function decodeWell(a){
  for(let j=0;j<a.length;j++)r[M.columns[j]]=a[j];
  return r;
 }
+// Keep the source streak and WellSTAR status intact. Use the same injection
+// and disposal class as the map legend, including cyclic steam.
+function meetsIdleGate(r){return r.zeroMonths>3&&(r.status==='Active'||r.status==='Idle')}
+function excludedFromIdle(r){return !r.local&&meetsIdleGate(r)&&injector(r)}
 async function obtain(k){
  if(db[k])return;
  if(fed.includes(k))k='federal';
@@ -184,7 +188,7 @@ async function obtain(k){
     for(let i=0;i<batch.length;i++){
      const r=decodeWell(batch[i]),j=jurisdiction[r.id];
      r.layer='well';r.surface=j?.[0]||r.surface;r.jurisdiction=j?.[1]||'CHECK · minerals unresolved';
-     r.idle=r.zeroMonths>3&&['Active','Idle'].includes(r.status);
+     r.idle=meetsIdleGate(r)&&!injector(r);
      r.producerIdle=r.idle&&['Oil & Gas','Gas','Dry Gas','Liquefied Gas'].includes(r.type);
      r.geometrySource='WellSTAR surface only · CHECK · no surveyed, actual or proposed endpoint supplied';
      rows.push(r);apiMap.set(r.id,r);
@@ -240,6 +244,8 @@ function counts(){
  $('nmHiddenWellsRestore').hidden=!hidden.size;$('nmHiddenWellsRestore').textContent='Hidden wells ('+fmt(hidden.size)+') - restore all';
  $('nmWellIsolation').hidden=!isolated&&!$('nmMatchWells').checked&&!$('nmPickedOnly').checked;
  $('nmIsolateCount').textContent='Showing only - '+fmt(filtered.length)+' wells';
+ $('showIdleExcluded').disabled=!isOn('well');
+ $('showIdleExcluded').textContent=idleExclusionLabel();
  $('idleCount').textContent=$('fIdle').checked?fmt(filtered.length)+' visible idle wells':'';
  $('spudCount').textContent=$('fSpud').value?fmt(filtered.length)+' visible wells in window':'';
  $('bhNote').hidden=!$('lyBottomHole').checked;
