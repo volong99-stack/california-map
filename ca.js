@@ -24,7 +24,16 @@ const ownId=k=>'ownCat-'+k.replaceAll(' ','-'),ownerOn=k=>!!$(ownId(k))?.checked
 $('mcp-own-legend').innerHTML=agencyCats.map(([k,n,c])=>'<label class="row"><input type="checkbox" checked data-cat="'+k+'" id="'+ownId(k)+'"><i class="sw" style="background:'+c+'"></i>'+n+'</label>').join('')+'<div class="prov">Uncolored = no visible SMA polygon. Private includes unknown in the source. Surface management does not establish mineral ownership. <a href="sources.html" target="_blank">BLM SMA coverage</a></div>';
 const ownBase=L.layerGroup();nmLayersControl.addBaseLayer(ownBase,'Surface ownership (BLM SMA, plain background)');
 const ids={well:'lyWells',facilities:'lyFacilities',Lease:'lyLeases',CA:'lyAgree',Unit:'lyAgree',PA:'lyPA',stateAgreements:'lyStateAgree',row:'lyROW',materials:'lyMinMat',nonenergy:'lyNonEnergy',acquisitions:'lyAcq',lua:'lyLPE',claims:'lyMining',geothermal:'lyGeothermal',plans:'lyLocatable',notices:'lyNotices',county:'lyCounty',field:'lyFields',permits:'lyPermits',production:'lyProduction',labels:'lyPlssLabels',surface:null};
-const grid=()=>$('section').checked?'section':'township',blmKeys=[...fed,...extra];
+// Separate map slots share controls and list views. Only fed enters the
+// holding screen, caseMap, reverse well links and No producing categories.
+const inventorySlots=['leaseInventory','agreementInventory','paInventory'];
+const mlrsLayer={Lease:'leases',CA:'agreements',Unit:'agreements',PA:'participating',
+ leaseInventory:'leases',agreementInventory:'agreements',paInventory:'participating',
+ row:'rights-of-way',materials:'mineral-materials',nonenergy:'non-energy-leasables',geothermal:'geothermal',lua:'lua-lpe'};
+Object.assign(ids,{leaseInventory:ids.Lease,agreementInventory:ids.CA,paInventory:ids.PA});
+Object.assign(names,{leaseInventory:'BLM lease inventory',agreementInventory:'Agreement inventory',paInventory:'Participating area inventory'});
+Object.assign(colors,{leaseInventory:'#b78555',agreementInventory:'#616281',paInventory:'#448f91'});
+const grid=()=>$('section').checked?'section':'township',blmKeys=[...fed,...extra,...inventorySlots];
 const isOn=k=>k==='surface'?agencyCats.some(([a])=>ownerOn(a)):k==='reported'?$('lyProduction').checked:k==='section'||k==='township'?grid()===k&&$('lyProduction').checked:k==='agreements'?isOn('CA')||isOn('Unit'):!!$(ids[k])?.checked&&(!blmKeys.includes(k)||nmBlm.on());
 const sw=NMSublayers;
 const nmWellSwitchSync=sw.panel($('nmWellSublayers'),['status','type','direction'],{context:'map2d',enabled:()=>isOn('well')||$('lyStartupRank').checked});
@@ -32,12 +41,20 @@ const blmAt=document.createElement('div'),blmRows=[...new Set(blmKeys.map(k=>$(i
 blmRows[0].before(blmAt);
 const nmBlm=sw.group(blmAt,'BLM cases',blmRows,()=>update());
 const syncPanels=[nmWellSwitchSync];
-for(const [k,keys] of [['Lease',['leases']],['CA',['agreements','agkind']]]){
+for(const k of ['Lease','CA','PA','row','materials','nonenergy','geothermal','lua']){
+ const keys=k==='CA'?['agreements','agkind']:[mlrsLayer[k]];
  const h=document.createElement('div');$(ids[k]).closest('label').after(h);
  syncPanels.push(sw.panel(h,keys,{context:'map2d',enabled:()=>isOn(k)}));
 }
 sw.watch(()=>update());
-const allowedCase=r=>r.layer==='Lease'?sw.choice('leases',r.disposition):['CA','Unit'].includes(r.layer)?sw.choice('agreements',r.disposition)&&sw.choice('agkind',r.layer==='CA'?'Communitization agreements':'Unit agreements'):true;
+function allowedCase(r){
+ const layer=mlrsLayer[r.layer];
+ if(!layer)return true;
+ if(!sw.choice(layer,r.disposition||r.disp))return false;
+ if(layer!=='agreements')return true;
+ const kind=r.kind==='CA'?'Communitization agreements':r.kind==='Unit'?'Unit agreements':'Other agreements';
+ return sw.choice('agkind',kind);
+}
 const wellStatus=r=>r.status==='Canceled'?'Cancelled':r.status||'Local',wellDir=r=>r.directional==='Y'?'D':r.directional||'— not recorded —';
 const allowWell=r=>sw.allows(wellStatus(r),r.type,wellDir(r));
 function syncManual(){
@@ -54,15 +71,55 @@ window.caManualChanged=syncManual;
 let isolated=pref.isolated||null,eligible=[],filteredSet=new Set(),wellPage=0;
 const db={},pending={},payloads={},apiMap=new Map(),caseMap=new Map(),permitsByAPI=new Map(),credited=new Map(),layers=()=>Object.keys(ids).filter(k=>isOn(k)&&!['labels','production'].includes(k)).concat(isOn('production')?[grid()]:[]);
 let filtered=[],searched=[],areas={},jurisdiction={},towns={},polyHits=[],pointHits=[],gridMin=0,gridMax=0,hover=null,nmAngleClick=null,nmCoordinateClick=null;
-function CAdata(k,b64){
+function caUnzip(b64){
  let bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(b64):Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
- payloads[k]=new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+ return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')));
+}
+function CAdata(k,b64){payloads[k]=caUnzip(b64).json()}
+
+// The section index stores the original survey order and bounds. Only sections
+// actually drawn, selected or exported need arrays of coordinate pairs. All
+// coordinates are exact signed microdegrees, with deltas reset per ring.
+function CAsectionIndex(b64){
+ payloads.section=caUnzip(b64).arrayBuffer().then(buffer=>{
+  const bytes=new DataView(buffer).getUint32(0,true);
+  const records=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,bytes)));
+  const words=new Int32Array(buffer,4+bytes);
+  class Section{
+   #offset;
+   #rings;
+   constructor(record,i){
+    this.id=record[0];this.name=record[1];this.layer='section';this.#offset=i;
+    this.box=[words[i+1]/1e6,words[i+2]/1e6,words[i+3]/1e6,words[i+4]/1e6];
+    if(record[2])this.surveyNote='CHECK · more than one survey feature has this label';
+   }
+   get g(){
+    if(this.#rings)return this.#rings;
+    const start=this.#offset,end=start+words[start],rings=[];
+    for(let i=start+5;i<end;){
+     const n=words[i++],ring=[];
+     if(n<=0||i+2*n>end)throw Error('Invalid section boundary');
+     let x=0,y=0;
+     for(let j=0;j<n;j++)ring.push([(x+=words[i++])/1e6,(y+=words[i++])/1e6]);
+     rings.push(ring);
+    }
+    return this.#rings=rings;
+   }
+  }
+  let i=0;
+  for(let n=0;n<records.length;n++){
+   if(!(words[i]>5))throw Error('Invalid section index');
+   records[n]=new Section(records[n],i);i+=words[i];
+  }
+  if(i!==words.length)throw Error('Incomplete section index');
+  return records;
+ });
 }
 function status(msg){$('loading').textContent=msg}
 const once={};
 async function script(path){if(!once[path])once[path]=loadScript(path);return once[path]}
-async function data(k){
- await script('data/'+k+'.js');
+async function data(k,file=k){
+ await script('data/'+file+'.js');
  let x=await payloads[k];delete payloads[k];return x;
 }
 function bounds(r){
@@ -73,14 +130,19 @@ function bounds(r){
 }
 function put(k,arr){
  const copies=new Map();
- if(k==='section'||k==='township')for(const r of arr)copies.set(r.name,(copies.get(r.name)||0)+1);
+ if(k==='township')for(const r of arr)copies.set(r.name,(copies.get(r.name)||0)+1);
  for(const r of arr){r.layer=k;bounds(r);
   if(fed.includes(k)){caseMap.set(r.id,r);for(let api of r.apis){if(!credited.has(api))credited.set(api,[]);credited.get(api).push(r.id)}}
   if(k==='permits'){const a=r.API8;if(!permitsByAPI.has(a))permitsByAPI.set(a,[]);permitsByAPI.get(a).push(r)}
   if(k==='township')towns[r.name]=r;
-  if(copies.get(r.name)>1)r.surveyNote='CHECK · more than one survey feature has this label';let a=areas[areaKey(r)];if(a&&!r.surveyNote){r.oil=a[0];r.oil3=a[1];r.wells=a[2];r.oil3wells=a[3]}
+  if(copies.get(r.name)>1)r.surveyNote='CHECK · more than one survey feature has this label';
+  attachArea(r);
  }
  db[k]=arr;
+}
+function attachArea(r){
+ const a=areas[areaKey(r)];
+ if(a&&!r.surveyNote){r.oil=a[0];r.oil3=a[1];r.wells=a[2];r.oil3wells=a[3]}
 }
 function areaKey(r){if(r.layer==='reported')return r.id;return (r.layer==='township'?'town':r.layer)+':'+r.name}
 // Allocate each well with a stable property layout. Check the column order once so a
@@ -137,14 +199,21 @@ async function obtain(k){
    const all=await data(k);
    await CARegister.federal(all);
    for(const f of fed)put(f,all.filter(r=>r.kind===f));
+  }else if(mlrsLayer[k]){
+   await script('ca-mlrs.js');
+   put(k,await CAMLRS.load(k,mlrsLayer[k]));
   }else if(k==='stateAgreements'){
    put(k,await CARegister.state());
+  }else if(k==='section'){
+   const [rows]=await Promise.all([data(k,'section-index'),obtain('areas')]);
+   for(const r of rows)attachArea(r);
+   db[k]=rows;
   }else if(k==='areas'){areas=await data(k);db.areas=areas;db.reported=Object.entries(areas).map(([id,a])=>({layer:'reported',id,name:id.split(':')[1],wells:a[2],oil:a[0],oil3:a[1],oil3wells:a[3]}))}
   else if(k==='jurisdiction'){jurisdiction=await data(k);db.jurisdiction=jurisdiction}
   else {
    const rows=await data(k);
    // Survey, field and county rows use the area totals in put(), even when their reads finish first.
-   if(k==='section'||k==='township'||k==='county'||k==='field')await obtain('areas');
+   if(k==='township'||k==='county'||k==='field')await obtain('areas');
    put(k,rows);
   }
  })();return pending[k];
@@ -244,8 +313,8 @@ function visible(k){
  if(!isOn(k))return [];
  if(k==='well')return filtered;
  if(k==='surface')return (db.surface||[]).filter(r=>ownerOn(ownerKey(r)));
- if(k==='agreements')return [...visible('CA'),...visible('Unit')];
- if(fed.includes(k))return (db[k]||[]).filter(allowedCase);
+ if(k==='agreements')return [...visible('CA'),...visible('Unit'),...visible('agreementInventory')];
+ if(mlrsLayer[k])return (db[k]||[]).filter(allowedCase);
  return db[k]||[];
 }
 function canSelect(r){
@@ -284,7 +353,7 @@ function scaleGrid(){
 // Index only immutable source rows and only for local draws. Full lists, filters
 // and exports continue to use db. Manual wells can be edited in place and their
 // paths can enter the view from an offscreen surface, so always test them.
-const localLayers=new Set(['section','township','well','facilities','permits','claims','row']);
+const localLayers=new Set(['section','township','well','facilities','permits','claims','row','materials','geothermal','lua','leaseInventory']);
 const spatialIndexes=new WeakMap();
 function spatialIndex(rows,count){
  const cells=new Map(),unbounded=[];
@@ -320,7 +389,7 @@ function inView(k,box,labels=false){
  const out=[];
  for(let i=0;i<rows.length;i++){
   if(i<count&&!include[i])continue;
-  if(k!=='well'||filteredSet.has(rows[i]))out.push(rows[i]);
+  if(k==='well'?filteredSet.has(rows[i]):!mlrsLayer[k]||allowedCase(rows[i]))out.push(rows[i]);
  }
  return out;
 }
@@ -355,7 +424,7 @@ function draw(){
  const box=map.getBounds(),west=box.getWest(),east=box.getEast(),south=box.getSouth(),north=box.getNorth(),z=map.getZoom(),size=NMPointSize.getScale();
  const origin=map.containerPointToLayerPoint([0,0]).add(map.getPixelOrigin()),sc=map.options.crs.scale(z),px=x=>sc*(.5+x/360)-origin.x,py=y=>sc*(.5-Math.asinh(Math.tan(y*Math.PI/180))/(2*Math.PI))-origin.y;
  pointHits=[];polyHits=[];const keyitems=[],metric=+$('metric').value,fillColor=v=>gridColor((Math.log1p(v)-Math.log1p(gridMin))/Math.max(1e-9,Math.log1p(gridMax)-Math.log1p(gridMin)));
- const cols=['surface',grid(),'county','field',...extra,...fed,'stateAgreements'];
+ const cols=['surface',grid(),'county','field',...extra,...inventorySlots,...fed,'stateAgreements'];
  for(const k of cols){
   if(!isOn(k)||!db[k])continue;
   let isGrid=k===grid(),line=colors[k],labels=[],idx=0;
@@ -424,7 +493,7 @@ function hits(pt){
 function gridAtPoint(ll){return hits(map.latLngToContainerPoint(ll)).find(r=>r.layer===grid())}
 let openTip;
 function stopHover(){clearTimeout(hover);if(openTip){openTip.remove();openTip=null}}
-map.on('moveend resize',()=>{stopHover();draw();save()});
+map.on('moveend resize',()=>{if(ready){stopHover();draw();save()}});
 map.on('baselayerchange',()=>{if(!ready)return;draw();showList();save()});
 map.on('mouseout movestart',stopHover);
 map.on('mousemove',e=>{stopHover();if(nmAreaArmed||nmAngleClick||nmCoordinateClick)return;hover=setTimeout(()=>{let a=hits(e.containerPoint);if(a.length)openTip=L.tooltip({interactive:false,opacity:.96}).setLatLng(e.latlng).setContent(a.slice(0,4).map(r=>esc(names[r.layer]+' · '+(r.name||r.id))).join('<br>')+(a.length>4?'<br>+'+(a.length-4)+' more':'')).openOn(map)},120)});

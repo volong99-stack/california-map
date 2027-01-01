@@ -45,14 +45,14 @@ function panel(host,keys,{context,enabled=()=>true}={}){
    if(key==="status"){const pin=make(row,"i");pin.style.backgroundColor=window.caWellColor?.(v)||statusColors[v]||"#b3541e";}
    if(key==="agkind"){const pin=make(row,"i");pin.style.backgroundColor=kindColors[v]||"#5b2d8e";}
    const captionNode=make(row,"span",caption);
-   if(!count){const reason=key==="direction"?"WellSTAR records Y/N. No explicit "+caption+" class.":key==="status"||key==="type"?"No matching WellSTAR classification.":key==="agkind"?"No other agreement kind in this pull.":"Only authorized cases were pulled.";
+   if(!count){const reason=key==="direction"?"WellSTAR records Y/N. No explicit "+caption+" class.":key==="status"||key==="type"?"No matching WellSTAR classification.":key==="agkind"?"No other agreement kind in this pull.":"No records with this disposition in the pull.";
     row.title="CHECK · "+reason; make(captionNode,"small"," CHECK · "+reason).className="ca-check";}
    tallies.set(v,make(row,"small",count.toLocaleString("en-US")));
    c.onchange=()=>{const s=states.get(key);if(c.checked)s.add(v);else s.delete(v);emit(key);};
   };
   Object.keys(inv[key]).forEach(addItem);
   list.push(()=>{for(const v of Object.keys(inv[key])){if(!items.has(v))addItem(v);tallies.get(v).textContent=inv[key][v].toLocaleString("en-US");}
-   const active=enabled(),n=states.get(key).size;summary.textContent=titles[key]+" · "+n+"/"+items.size+(active?"":" (layer off)");
+   const active=enabled(),n=states.get(key).size;summary.textContent=(titles[key]||"Disposition")+" · "+n+"/"+items.size+(active?"":" (layer off)");
    for(const [v,c] of items){c.checked=selected(key,v);c.disabled=!active}
    for(const b of bar.children)b.disabled=!active;
   });

@@ -10,7 +10,11 @@ Open **Data freshness** to see the installed vintages and source checks. On a lo
 
 The December 31, 2026 oil and gas snapshot contains 242,689 WellSTAR APIs, 516 field polygons and 439 authorized federal cases. The WellSTAR screening extracts start in January 2020. The common screening month is August 2026. Reporting after that date is incomplete. CHECK means evidence or review is still needed. No state or private mineral lease layer is supplied.
 
-Turn on **BLM leases**, **Agreements** or **Participating areas** and select a case to see its holding evidence. **Open BLM SRP** opens the current serial in Report 122. The bundled index covers all 439 screened cases and 67 geothermal leases. The 59 MLRS agreements correspond to existing cases. The map draws 56 and keeps the other three in search. Register formation labels, ONRR associations and spatial overlaps alone cannot establish production.
+The [January 1 MLRS inventory](sources.html#mlrs) includes all 38,127 records from eight California feeds. Turn on a layer, select dispositions and use the layer list or case search. The map displays 37,155 polygons. The [972 unlocated records](coverage/mlrs-without-polygons.csv) remain searchable and exportable with a CHECK for location. Use both layer and exact serial to identify a record. The gas storage serial CACA105470039 occurs in two feeds.
+
+Only the original 439 Authorized cases have a holding screen. **No producing** uses those records. **Open BLM SRP** opens Report 122 for the 439 screened serials and 67 indexed geothermal leases. Other records retain public MLRS links. Register labels, ONRR associations and spatial overlaps alone cannot establish production.
+
+The eight GeoJSON collections in `data/` pair with `coverage/mlrs-unlocated.json`. The [serial index](coverage/mlrs-serial-index.json) points to their zero-based feature positions. The file-compatible unlocated script and compressed California display attributes are views of those same records. The earlier agreement register in `data/screen/` preserves the 59 screened agreements’ enrichment. The five previous generalized display files in `data/previous/` are retained for provenance and never loaded or added to the counts.
 
 **State agreements (CSLC)** is a separate, partial register of 24 instruments, including historical records. Four have published footprints. Search **Lease & agreement search** for a record such as PRC 190 to inspect one without a polygon. No California spacing units were identified in this pull.
 

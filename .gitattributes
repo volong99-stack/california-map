@@ -10,3 +10,6 @@ sublayers/** -text
 update-data/** -text
 mapfresh/sources.js -text
 mapfresh/versions/** -text
+coverage/** -text
+# Preserve spaces and embedded line breaks inside the public CSV's quoted fields.
+coverage/mlrs-without-polygons.csv whitespace=-blank-at-eol

@@ -43,8 +43,11 @@ window.CARegister = (() => {
   }
 
   async function federal(rows) {
-    await script('data/agreements.js');
+    // Read the original register enrichment before loading the full inventory.
+    // The two source files use the same global, but serve different purposes.
+    await script('data/screen/agreements.js');
     const entries = index(window.NM_AGREEMENTS);
+    delete window.NM_AGREEMENTS;
     const cases = rows.filter(r => r.kind === 'CA' || r.kind === 'Unit');
     if (entries.size !== cases.length || cases.some(r => !entries.has(r.id)))
       throw Error('Agreement serials differ from the federal screen');
@@ -87,5 +90,5 @@ window.CARegister = (() => {
       ['Recorded end', p.exp || 'CHECK'], ['Production label', p.prdcng || 'CHECK']
     ]) + source;
   }
-  return {url, registerLink, geometry, rings, federal, state, agreementDetail};
+  return {url, registerLink, geometry, rings, attach, federal, state, agreementDetail};
 })();

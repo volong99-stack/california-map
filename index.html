@@ -16,7 +16,23 @@
 <link rel="stylesheet" href="ca-update.css">
 <link rel="stylesheet" href="ca-history.css">
 <link rel="stylesheet" href="mapfresh/status.css">
-<script type="application/json" id="ca-version">{"schema":1,"id":"ca-20270101","pins":{},"routes":{}}</script>
+<script type="application/json" id="ca-version">{"schema":1,"id":"ca-20270101-mlrs","pins":{},"routes":{}}</script>
+<link rel="preload" href="data/areas.js" as="script">
+<link rel="preload" href="data/county.js" as="script">
+<link rel="preload" href="data/township.js" as="script">
+<script>
+// Fetch the large grid early only when the initial view needs it.
+try {
+  const saved = JSON.parse(localStorage.getItem('california-map-v1'))?.values;
+  if (saved?.section !== false && (saved?.lyProduction !== false || saved?.lyPlssLabels !== false)) {
+    const gridHint = document.createElement('link');
+    gridHint.rel = 'preload';
+    gridHint.as = 'script';
+    gridHint.href = 'data/section-index.js';
+    document.head.appendChild(gridHint);
+  }
+} catch { /* The regular loader also works without local storage. */ }
+</script>
 <script defer src="mapfresh/sources.js"></script>
 <script defer src="mapfresh/status.js"></script>
 <style>
@@ -116,8 +132,9 @@
     <label class="row" title="WellSTAR facilities at their published coordinates"><input type="checkbox" id="lyFacilities"> Facilities (WellSTAR)</label>
     <label class="row"><input type="checkbox" id="lyFields"> Oil &amp; gas fields (CalGEM)</label>
     <label class="row"><input type="checkbox" id="lyPermits"> Permits / notices (WellSTAR)</label>
+    <div class="muted ca-indent"><a href="sources.html#mlrs" target="_blank" rel="noopener">MLRS coverage</a> · 38,127 records in eight layers. Filter each by disposition. Only 439 Authorized cases have a holding screen. Search by serial for unmapped records.</div>
     <label class="row"><input type="checkbox" id="lyLeases"> BLM leases</label>
-    <label class="row"><input type="checkbox" id="lyAgree"> Agreements (units / communitization)</label>
+    <label class="row"><input type="checkbox" id="lyAgree"> Agreements (units, communitization &amp; other)</label>
     <label class="row"><input type="checkbox" id="lyPA"> Participating areas</label>
     <label class="row"><input type="checkbox" id="lyROW"> Rights of way (BLM land use)</label>
     <label class="row"><input type="checkbox" id="lyMinMat"> Mineral materials</label>

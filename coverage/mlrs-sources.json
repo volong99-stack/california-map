@@ -1,0 +1,1213 @@
+{
+  "leases": {
+    "service": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0",
+    "count": 9075,
+    "dispositions": {
+      "Authorized": 368,
+      "Closed": 8702,
+      "Interim": 5
+    },
+    "responses": [
+      {
+        "role": "metadata",
+        "file": "leases/meta.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0?f=json",
+        "utc": "2027-01-01T10:24:42.976709+00:00",
+        "bytes": 12937,
+        "sha256": "04d8d100405321eaa92d0d930d7611cd891292045b212b42ba22d92928daf5d4"
+      },
+      {
+        "role": "ids",
+        "file": "leases/ids.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&returnIdsOnly=true&f=json",
+        "utc": "2027-01-01T10:24:45.322324+00:00",
+        "bytes": 61404,
+        "sha256": "4b0f0b4464c0d0c104ed62bc0189f40d98ebe568571c5aedf38be09a5e44aeee"
+      },
+      {
+        "role": "geographic cross-check",
+        "file": "core/leases-broad.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?where=GEO_STATE+LIKE+%27%25CA%25%27&returnIdsOnly=true&f=json",
+        "utc": "2027-01-01T10:30:01.340489+00:00",
+        "bytes": 61404,
+        "sha256": "7e08e554277adb06eecefd415a7a1941f63ba38e51e844ea10ed64f4819c63d2"
+      },
+      {
+        "role": "count",
+        "file": "core/leases-total.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&returnCountOnly=true&f=json",
+        "utc": "2027-01-01T10:30:01.193264+00:00",
+        "bytes": 14,
+        "sha256": "65f3f3ebbe6f30cdd5f13f1be92cefd1cb7ff6733fa8c47d194cab1a3c202c48"
+      },
+      {
+        "role": "grouped counts",
+        "file": "core/leases-dispositions.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&groupByFieldsForStatistics=CSE_DISP&returnGeometry=false&outStatistics=%5B%7B%22statisticType%22%3A%22count%22%2C%22onStatisticField%22%3A%22OBJECTID%22%2C%22outStatisticFieldName%22%3A%22N_CASES%22%7D%5D&f=json",
+        "utc": "2027-01-01T10:30:01.199752+00:00",
+        "bytes": 411,
+        "sha256": "af6fa76409a14aa836a7acb2f875827992070c7a46840addb3a501daa8db7936"
+      },
+      {
+        "role": "features",
+        "file": "leases/offset-00000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?f=geojson&where=GEO_STATE%3D%27CA%27&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID+ASC&resultOffset=0&resultRecordCount=500",
+        "utc": "2027-01-01T10:24:46.311974+00:00",
+        "bytes": 1252660,
+        "sha256": "e5a422eee9418e62677227d0aa0e04f34f04431f7c6d8e677d5f09ab5b944fd6"
+      },
+      {
+        "role": "features",
+        "file": "leases/offset-00500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?f=geojson&where=GEO_STATE%3D%27CA%27&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID+ASC&resultOffset=500&resultRecordCount=500",
+        "utc": "2027-01-01T10:24:47.373988+00:00",
+        "bytes": 1245417,
+        "sha256": "520d83e0699f3ceece900ef8056b213ec495ac2b9c6e4d56f4cc97f893271b7d"
+      },
+      {
+        "role": "features",
+        "file": "leases/offset-01000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?f=geojson&where=GEO_STATE%3D%27CA%27&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID+ASC&resultOffset=1000&resultRecordCount=500",
+        "utc": "2027-01-01T10:24:47.425892+00:00",
+        "bytes": 1244686,
+        "sha256": "f78bae531470be214d24ce9e6c230b6f6d2cc0291b93906fcf22b06223ae1900"
+      },
+      {
+        "role": "features",
+        "file": "leases/offset-01500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?f=geojson&where=GEO_STATE%3D%27CA%27&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID+ASC&resultOffset=1500&resultRecordCount=500",
+        "utc": "2027-01-01T10:24:47.327575+00:00",
+        "bytes": 1114269,
+        "sha256": "80a749d1528bd770b7a80fc0f9aa4f4158df30296f6ca973dfff59f07c7051eb"
+      },
+      {
+        "role": "features",
+        "file": "leases/offset-02000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?f=geojson&where=GEO_STATE%3D%27CA%27&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID+ASC&resultOffset=2000&resultRecordCount=500",
+        "utc": "2027-01-01T10:24:48.799822+00:00",
+        "bytes": 1713944,
+        "sha256": "d3f5dd208076413197f6aa90faf62d7bda39d1316e9b6b367c83fb843358785f"
+      },
+      {
+        "role": "features",
+        "file": "leases/offset-02500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?f=geojson&where=GEO_STATE%3D%27CA%27&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID+ASC&resultOffset=2500&resultRecordCount=500",
+        "utc": "2027-01-01T10:24:48.803316+00:00",
+        "bytes": 2046866,
+        "sha256": "adc2c634e0252a0b583617c73f37c42ba2aa10e73e15e933d9dcd64fcb2421db"
+      },
+      {
+        "role": "features",
+        "file": "leases/offset-03000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?f=geojson&where=GEO_STATE%3D%27CA%27&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID+ASC&resultOffset=3000&resultRecordCount=500",
+        "utc": "2027-01-01T10:24:48.793834+00:00",
+        "bytes": 1943402,
+        "sha256": "3f0da5e1384d15f2d608eb31fb0eb91b5f7c6e2618330d508674e9c5a7adc2ef"
+      },
+      {
+        "role": "features",
+        "file": "leases/offset-03500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?f=geojson&where=GEO_STATE%3D%27CA%27&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID+ASC&resultOffset=3500&resultRecordCount=500",
+        "utc": "2027-01-01T10:24:49.901263+00:00",
+        "bytes": 1641833,
+        "sha256": "a0b7e57de1c98865a477798a4957cd695f32e63db1eefc2e25a1bf62f88098f2"
+      },
+      {
+        "role": "features",
+        "file": "leases/offset-04000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?f=geojson&where=GEO_STATE%3D%27CA%27&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID+ASC&resultOffset=4000&resultRecordCount=500",
+        "utc": "2027-01-01T10:24:50.114365+00:00",
+        "bytes": 1777345,
+        "sha256": "9232846e08f43d2aa01f7c847ed8df5315733e954f8a2811d4735cdecfb070be"
+      },
+      {
+        "role": "features",
+        "file": "leases/offset-04500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?f=geojson&where=GEO_STATE%3D%27CA%27&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID+ASC&resultOffset=4500&resultRecordCount=500",
+        "utc": "2027-01-01T10:24:49.818418+00:00",
+        "bytes": 1785278,
+        "sha256": "69aaa38ef694d1262afad36ac9d078f28a4ea6310e1b945c062efecc509765a5"
+      },
+      {
+        "role": "features",
+        "file": "leases/offset-05000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?f=geojson&where=GEO_STATE%3D%27CA%27&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID+ASC&resultOffset=5000&resultRecordCount=500",
+        "utc": "2027-01-01T10:24:50.830526+00:00",
+        "bytes": 1195104,
+        "sha256": "438dd5b8534366a1dec463d330aafd9e7f8904252c48aa6e316a09ac0e0446e0"
+      },
+      {
+        "role": "features",
+        "file": "leases/offset-05500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?f=geojson&where=GEO_STATE%3D%27CA%27&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID+ASC&resultOffset=5500&resultRecordCount=500",
+        "utc": "2027-01-01T10:24:50.873945+00:00",
+        "bytes": 1059630,
+        "sha256": "b700f70f5cd070001cf7fcb2282882e440fb7922fa114e268b993074d08ecfe3"
+      },
+      {
+        "role": "features",
+        "file": "leases/offset-06000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?f=geojson&where=GEO_STATE%3D%27CA%27&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID+ASC&resultOffset=6000&resultRecordCount=500",
+        "utc": "2027-01-01T10:24:51.268707+00:00",
+        "bytes": 1197413,
+        "sha256": "80e7e9aca3c75086802778e29afb0305f587510970a9489c6ec4ddab6a4d04d4"
+      },
+      {
+        "role": "features",
+        "file": "leases/offset-06500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?f=geojson&where=GEO_STATE%3D%27CA%27&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID+ASC&resultOffset=6500&resultRecordCount=500",
+        "utc": "2027-01-01T10:24:51.990358+00:00",
+        "bytes": 1347712,
+        "sha256": "b6b0c5279cf19321dca6c3f30647107afe34fded7599821866c7f12f2dfcf9ee"
+      },
+      {
+        "role": "features",
+        "file": "leases/offset-07000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?f=geojson&where=GEO_STATE%3D%27CA%27&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID+ASC&resultOffset=7000&resultRecordCount=500",
+        "utc": "2027-01-01T10:24:52.333216+00:00",
+        "bytes": 1580203,
+        "sha256": "2b08076d0d2527b3e8e1ae11ff61ca26c6ee512f26c7a890ab9b897cf92770e6"
+      },
+      {
+        "role": "features",
+        "file": "leases/offset-07500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?f=geojson&where=GEO_STATE%3D%27CA%27&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID+ASC&resultOffset=7500&resultRecordCount=500",
+        "utc": "2027-01-01T10:24:52.401090+00:00",
+        "bytes": 1434757,
+        "sha256": "0a6361cdcb18b8df1c1b79d1f04d9320f6ac21262e98b4306bf9f435a0d2f62a"
+      },
+      {
+        "role": "features",
+        "file": "leases/offset-08000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?f=geojson&where=GEO_STATE%3D%27CA%27&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID+ASC&resultOffset=8000&resultRecordCount=500",
+        "utc": "2027-01-01T10:24:53.282442+00:00",
+        "bytes": 1796020,
+        "sha256": "555b1d382b71417e540fb375c8ef7465e9a26dec8f109fef400e23a2ba9561e7"
+      },
+      {
+        "role": "features",
+        "file": "leases/offset-08500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?f=geojson&where=GEO_STATE%3D%27CA%27&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID+ASC&resultOffset=8500&resultRecordCount=500",
+        "utc": "2027-01-01T10:24:53.802968+00:00",
+        "bytes": 1328519,
+        "sha256": "bc0d81b682168edd46a8bf4496b282948f6874210f9f73e6924ea3a2cf739f2c"
+      },
+      {
+        "role": "features",
+        "file": "leases/offset-09000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?f=geojson&where=GEO_STATE%3D%27CA%27&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID+ASC&resultOffset=9000&resultRecordCount=500",
+        "utc": "2027-01-01T10:24:53.538962+00:00",
+        "bytes": 137826,
+        "sha256": "7575465bd33e600c075d1976936cff28ba7c81644991409b04b3272702249ff5"
+      },
+      {
+        "role": "null geometry recheck",
+        "file": "leases/nullcheck-000.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?objectIds=315%2C827%2C2360%2C2362%2C2870%2C3382%2C11904%2C12625%2C19779%2C28284%2C37667%2C80945%2C120621%2C120622%2C120623%2C120718%2C120748%2C122675%2C122676%2C122693%2C122698%2C122740%2C122804%2C122841%2C127234%2C127775%2C127827%2C127869%2C127872%2C127900%2C127901%2C127941%2C127967%2C127968%2C128171%2C128808%2C128809%2C128830%2C128902%2C128903%2C128904%2C128938%2C130349%2C130353%2C130391%2C130449%2C130455%2C130458%2C130460%2C130515%2C130937%2C130944%2C130945%2C130948%2C130952%2C130959%2C132965%2C132982%2C132983%2C132986%2C132988%2C132989%2C132992%2C132993%2C134431%2C134433%2C134434%2C134466%2C134467%2C134468%2C134469%2C134472%2C134473%2C134476%2C134477%2C134511%2C134519%2C136541%2C136542%2C136549%2C136550%2C136558%2C139108%2C139111%2C139119%2C139125%2C139126%2C139129%2C139131%2C139626%2C139629%2C139633%2C139642%2C140658%2C140667%2C140671%2C140678%2C142113%2C142114%2C142118&returnGeometry=true&outSR=4326&outFields=OBJECTID%2CCSE_NR%2CCSE_DISP%2CShape__Area%2CCSE_META&f=json",
+        "utc": "2027-01-01T10:28:19.078181+00:00",
+        "bytes": 25607,
+        "sha256": "c9fdced35b15f24ac61e969abca5ac2f73b5b26c922f323c4f41d2d62c75c4b0"
+      },
+      {
+        "role": "null geometry recheck",
+        "file": "leases/nullcheck-100.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?objectIds=142191%2C142220%2C142224%2C142230%2C143681%2C143722%2C143723%2C143727%2C143728%2C144658%2C144667%2C144682%2C144690%2C144691%2C144694%2C144696%2C144697%2C144698%2C144701%2C144702%2C148728%2C148744%2C148745%2C148750%2C148761%2C148790%2C148813%2C148853%2C148863%2C148892%2C148894%2C148897%2C152367%2C152384%2C152385%2C152390%2C152399%2C152402%2C156836%2C156870%2C156875%2C156876%2C156916%2C156930%2C156972%2C156973%2C156977%2C156978%2C156982%2C157027%2C159434%2C159471%2C159479%2C161592%2C161606%2C161607%2C161608%2C161612%2C161620%2C161625%2C161626%2C165196%2C175440%2C175442%2C176515%2C183915%2C183948%2C183949%2C183955%2C183956%2C183957%2C184477%2C184551%2C189222%2C192935%2C194765%2C199518%2C236959%2C240981%2C241103%2C241144%2C242153%2C242468%2C244040%2C244049%2C256028%2C282614%2C282628%2C282634%2C282637%2C282712%2C282740%2C282744%2C282745%2C282751%2C282968%2C292893%2C292904%2C292908%2C292914&returnGeometry=true&outSR=4326&outFields=OBJECTID%2CCSE_NR%2CCSE_DISP%2CShape__Area%2CCSE_META&f=json",
+        "utc": "2027-01-01T10:28:19.204445+00:00",
+        "bytes": 25515,
+        "sha256": "329345123b2736e7f1709d397409388b76e740c13a1d955b78e57789db48274c"
+      },
+      {
+        "role": "null geometry recheck",
+        "file": "leases/nullcheck-200.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0/query?objectIds=292915%2C292919%2C292924%2C292926%2C303589%2C303606%2C303607%2C303649%2C303650%2C303654%2C303655%2C303656%2C303659%2C303668%2C303705%2C303711%2C303762%2C328408%2C414327%2C414747%2C437957&returnGeometry=true&outSR=4326&outFields=OBJECTID%2CCSE_NR%2CCSE_DISP%2CShape__Area%2CCSE_META&f=json",
+        "utc": "2027-01-01T10:28:19.371133+00:00",
+        "bytes": 4823,
+        "sha256": "202e4c515133ad91f6741324b1aec80a22afa45e83c70c7691e6498fc2e81005"
+      }
+    ]
+  },
+  "agreements": {
+    "service": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Agreements/FeatureServer/0",
+    "count": 214,
+    "dispositions": {
+      "Authorized": 89,
+      "Closed": 114,
+      "Pending": 11
+    },
+    "responses": [
+      {
+        "role": "metadata",
+        "file": "agreements/meta.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Agreements/FeatureServer/0?f=json",
+        "utc": "2027-01-01T10:26:18.333430+00:00",
+        "bytes": 12398,
+        "sha256": "d68a5402ff4f51f944bd58a77ae5c660f7819c97bf1edd15b5a945367711dd35"
+      },
+      {
+        "role": "ids",
+        "file": "agreements/ids.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Agreements/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&returnIdsOnly=true&f=json",
+        "utc": "2027-01-01T10:26:19.853087+00:00",
+        "bytes": 1138,
+        "sha256": "9b383652beeb06fb28a63a8c5c8ea11439f3b0169a7fe2a89cc5b7d158e357d4"
+      },
+      {
+        "role": "geographic cross-check",
+        "file": "core/agreements-broad.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Agreements/FeatureServer/0/query?where=GEO_STATE+LIKE+%27%25CA%25%27&returnIdsOnly=true&f=json",
+        "utc": "2027-01-01T10:30:01.511669+00:00",
+        "bytes": 1138,
+        "sha256": "9b383652beeb06fb28a63a8c5c8ea11439f3b0169a7fe2a89cc5b7d158e357d4"
+      },
+      {
+        "role": "count",
+        "file": "core/agreements-total.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Agreements/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&returnCountOnly=true&f=json",
+        "utc": "2027-01-01T10:30:01.507178+00:00",
+        "bytes": 13,
+        "sha256": "2ce5c62a6392d8fed237da8ae432fd9a5369417a12a5bda9654ba5d82d1fdde0"
+      },
+      {
+        "role": "grouped counts",
+        "file": "core/agreements-dispositions.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Agreements/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&groupByFieldsForStatistics=CSE_DISP&returnGeometry=false&outStatistics=%5B%7B%22statisticType%22%3A%22count%22%2C%22onStatisticField%22%3A%22OBJECTID%22%2C%22outStatisticFieldName%22%3A%22N_CASES%22%7D%5D&f=json",
+        "utc": "2027-01-01T10:30:02.301693+00:00",
+        "bytes": 410,
+        "sha256": "425e46f42d97596b0860aa3e15737bad6362e683812e8a5b909f57b51337082b"
+      },
+      {
+        "role": "features",
+        "file": "agreements/offset-00000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Agreements/FeatureServer/0/query?f=geojson&where=GEO_STATE%3D%27CA%27&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID+ASC&resultOffset=0&resultRecordCount=500",
+        "utc": "2027-01-01T10:26:20.770373+00:00",
+        "bytes": 834414,
+        "sha256": "c9d839a20277bc7afea89f04322525e908e606937af1c76d3c1e0b08ef6dec09"
+      },
+      {
+        "role": "null geometry recheck",
+        "file": "agreements/nullcheck-000.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Agreements/FeatureServer/0/query?objectIds=2073%2C6614%2C6618%2C6619%2C6623&returnGeometry=true&outSR=4326&outFields=OBJECTID%2CCSE_NR%2CCSE_DISP%2CShape__Area%2CCSE_META&f=json",
+        "utc": "2027-01-01T10:28:19.890663+00:00",
+        "bytes": 1517,
+        "sha256": "73487fdf88b039335fce84f0ee680251f7c052567f403c2aead7716123dfae42"
+      }
+    ]
+  },
+  "participating": {
+    "service": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Participating_Areas/FeatureServer/0",
+    "count": 18,
+    "dispositions": {
+      "Authorized": 16,
+      "Closed": 2
+    },
+    "responses": [
+      {
+        "role": "metadata",
+        "file": "pa/participating-metadata.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Participating_Areas/FeatureServer/0?f=pjson",
+        "utc": "2027-01-01T10:26:01.263842+00:00",
+        "bytes": 15091,
+        "sha256": "33d7d9432d46fa53af2c480e85aa45f638eb7508dc65476575677cd693680d29"
+      },
+      {
+        "role": "ids",
+        "file": "pa/participating-ids.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Participating_Areas/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&returnIdsOnly=true&f=json",
+        "utc": "2027-01-01T10:26:01.914625+00:00",
+        "bytes": 102,
+        "sha256": "2b4bacf39374b81d99a9cde930041d320bf16b4ce2a67710c7edafe557dd944e"
+      },
+      {
+        "role": "geographic cross-check",
+        "file": "core/participating-broad.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Participating_Areas/FeatureServer/0/query?where=GEO_STATE+LIKE+%27%25CA%25%27&returnIdsOnly=true&f=json",
+        "utc": "2027-01-01T10:30:01.801128+00:00",
+        "bytes": 102,
+        "sha256": "2b4bacf39374b81d99a9cde930041d320bf16b4ce2a67710c7edafe557dd944e"
+      },
+      {
+        "role": "count",
+        "file": "core/participating-total.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Participating_Areas/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&returnCountOnly=true&f=json",
+        "utc": "2027-01-01T10:30:01.790148+00:00",
+        "bytes": 12,
+        "sha256": "19f8817224a7a07445208b8738e329b10f123cce8737a134a2c1048911fa83cc"
+      },
+      {
+        "role": "grouped counts",
+        "file": "core/participating-dispositions.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Participating_Areas/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&groupByFieldsForStatistics=CSE_DISP&returnGeometry=false&outStatistics=%5B%7B%22statisticType%22%3A%22count%22%2C%22onStatisticField%22%3A%22OBJECTID%22%2C%22outStatisticFieldName%22%3A%22N_CASES%22%7D%5D&f=json",
+        "utc": "2027-01-01T10:30:02.442928+00:00",
+        "bytes": 357,
+        "sha256": "11ef0b7970fc21e3ac9bed9a2f3d0429de8ba5ebccb32383491f0abd44dd890d"
+      },
+      {
+        "role": "features",
+        "file": "pa/participating-part-00000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Participating_Areas/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=0&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:26:02.289923+00:00",
+        "bytes": 62356,
+        "sha256": "cf0cca29f16a50d262cb54a6e99e64f5680013f5b12871a33665b182aa9fed81"
+      },
+      {
+        "role": "null geometry recheck",
+        "file": "pa/participating-null-check-00000.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Participating_Areas/FeatureServer/0/query?objectIds=91&outFields=OBJECTID%2CCSE_NR%2CCSE_DISP%2CCSE_META%2CShape__Area&outSR=4326&returnGeometry=true&f=json",
+        "utc": "2027-01-01T10:28:31.375190+00:00",
+        "bytes": 739,
+        "sha256": "02c1ee4dfad8fcc0c690dfc0b21082ab775b8592a1f49ecdbc81ee8cbf6e75f9"
+      }
+    ]
+  },
+  "rights-of-way": {
+    "service": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0",
+    "count": 14704,
+    "dispositions": {
+      "Authorized": 8938,
+      "Closed": 4807,
+      "Interim": 360,
+      "Pending": 599
+    },
+    "responses": [
+      {
+        "role": "metadata",
+        "file": "core/rights-of-way-verified-metadata.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0?f=json",
+        "utc": "2027-01-01T10:35:14.995492+00:00",
+        "bytes": 14150,
+        "sha256": "779e2b8204b5ecb86355064a7db71839d45cc9c6e95bb712e6f27ad8857370d0"
+      },
+      {
+        "role": "ids",
+        "file": "core/rights-of-way-verified-ids.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&returnIdsOnly=true&f=json",
+        "utc": "2027-01-01T10:35:15.357815+00:00",
+        "bytes": 94853,
+        "sha256": "94d37c8cc643a5e55f030226ee3c6cd1a0d1c7dbf5fbb3bf5aba4ae83938f2e4"
+      },
+      {
+        "role": "geographic cross-check",
+        "file": "core/rights-of-way-broad.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE+LIKE+%27%25CA%25%27&returnIdsOnly=true&f=json",
+        "utc": "2027-01-01T10:30:03.106687+00:00",
+        "bytes": 94853,
+        "sha256": "94d37c8cc643a5e55f030226ee3c6cd1a0d1c7dbf5fbb3bf5aba4ae83938f2e4"
+      },
+      {
+        "role": "count",
+        "file": "core/rights-of-way-total.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&returnCountOnly=true&f=json",
+        "utc": "2027-01-01T10:30:02.944989+00:00",
+        "bytes": 15,
+        "sha256": "12ebde1bd86acf5dd16c3f7cdc82a792284347718567c57d2b3474d684e9818c"
+      },
+      {
+        "role": "grouped counts",
+        "file": "core/rights-of-way-dispositions.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&groupByFieldsForStatistics=CSE_DISP&returnGeometry=false&outStatistics=%5B%7B%22statisticType%22%3A%22count%22%2C%22onStatisticField%22%3A%22OBJECTID%22%2C%22outStatisticFieldName%22%3A%22N_CASES%22%7D%5D&f=json",
+        "utc": "2027-01-01T10:30:03.135134+00:00",
+        "bytes": 466,
+        "sha256": "652ec5ae998531ab1dd45a2893837db9ab38f8a5202d8c61cc45fdcfab38487f"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_00000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D20+AND+OBJECTID%3C%3D3827&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:12.834210+00:00",
+        "bytes": 975475,
+        "sha256": "f4ec2242b3ce3b99e5cb4e3eb8180bb256e3cf8a07372db7a3e2af79ba8c3ff8"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_00450.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D3828+AND+OBJECTID%3C%3D8290&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:12.953986+00:00",
+        "bytes": 1488931,
+        "sha256": "08cc14701a08b6749834994e1bb7316c5f78c90203a5ad6cf7c07aec27b790a7"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_00900.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D8291+AND+OBJECTID%3C%3D12726&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:13.312815+00:00",
+        "bytes": 1333456,
+        "sha256": "8b095981dd1adcbc78fd54c4ce183bd7643934a796b62a5bd345a7f87313f36c"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_01350.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D12727+AND+OBJECTID%3C%3D15252&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:13.508948+00:00",
+        "bytes": 699018,
+        "sha256": "f311b6dfa194c8979a64067707aa342d55d0e27eaeb335af09e0517300aec53f"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_01800.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D15253+AND+OBJECTID%3C%3D20623&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:13.670646+00:00",
+        "bytes": 743693,
+        "sha256": "ed479f56b1934c619f39cf4dc312be3a69f14a05833f09e3642256982c832cd9"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_02250.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D20624+AND+OBJECTID%3C%3D27780&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:14.504088+00:00",
+        "bytes": 2255295,
+        "sha256": "cbc60587ae94ee6f34c3642e6d0d42dc512821a0b179a65136ddc759e61a518b"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_02700.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D27781+AND+OBJECTID%3C%3D42307&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:14.053929+00:00",
+        "bytes": 915365,
+        "sha256": "3f0308edd35c8eeeab9596e40110fc41665d39f7e8779d342aa00051468b2413"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_03150.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D42308+AND+OBJECTID%3C%3D57236&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:14.579946+00:00",
+        "bytes": 1359129,
+        "sha256": "7c5051bf0fc83d02258484422a45fbe12c96edfa8bed89e1b4a4da75c31c07ab"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_03600.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D57237+AND+OBJECTID%3C%3D67832&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:15.550631+00:00",
+        "bytes": 1228491,
+        "sha256": "e70a050d3ac11a0da0045e78ce71a8f8e9d6bfaeaf42c8cbb01eabd0750f9369"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_04050.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D67833+AND+OBJECTID%3C%3D74637&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:15.224740+00:00",
+        "bytes": 1542474,
+        "sha256": "12912462fc8edc1e2cff5fd0427db0bf8ff342131f5808f2ff6901fb74caba5d"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_04500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D74638+AND+OBJECTID%3C%3D83503&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:15.634475+00:00",
+        "bytes": 1439492,
+        "sha256": "a26c7dc64c202929499fe7239914b1df1b56f36273857c15f279085e408042da"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_04950.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D83504+AND+OBJECTID%3C%3D87861&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:16.131046+00:00",
+        "bytes": 1076203,
+        "sha256": "5f956a81c8bc42dcf23260175233e258a5f7b47a6145c856c1d1ea8b64d12eae"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_05400.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D87862+AND+OBJECTID%3C%3D91723&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:16.838224+00:00",
+        "bytes": 1712826,
+        "sha256": "84bf0adc0f4738521c676cd55bf43fc03c529b8970c7f8af4c8b4331e84d8ae1"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_05850.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D91724+AND+OBJECTID%3C%3D94612&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:16.618635+00:00",
+        "bytes": 1920461,
+        "sha256": "930a223792128d64f272be54901e5bfde2ac42e19c46aa3f37ea3297e42e420c"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_06300.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D94613+AND+OBJECTID%3C%3D99446&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:17.128681+00:00",
+        "bytes": 1482859,
+        "sha256": "74c04bc4eda232dd488feafaee4d0266a914f746c644a0be737880ef16a5b0a9"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_06750.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D99447+AND+OBJECTID%3C%3D105260&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:17.429120+00:00",
+        "bytes": 1663573,
+        "sha256": "9dc1f04daec599ef0e15dcb30e3380808f1852ae7e7090cc6a25d1c7304082af"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_07200.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D105261+AND+OBJECTID%3C%3D111265&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:17.978592+00:00",
+        "bytes": 1716922,
+        "sha256": "c8b9a5aeb6dfc4d2cecc5fc932287d9191bbe033e0b7d289ec95ad4d6c1c3b3c"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_07650.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D111266+AND+OBJECTID%3C%3D113533&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:18.123820+00:00",
+        "bytes": 1556718,
+        "sha256": "87cadce4c7e22626a2db6b721ffef2434559401e86cbe803a2ac7792e883edef"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_08100.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D113534+AND+OBJECTID%3C%3D117286&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:18.301488+00:00",
+        "bytes": 1201456,
+        "sha256": "5f4aa70068d5008019a8be432da3c7b4921483b4f93cc920cd8c95cb23ab9fa8"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_08550.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D117287+AND+OBJECTID%3C%3D118891&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:18.984711+00:00",
+        "bytes": 1006752,
+        "sha256": "8f2d2f3d0d6259895da7ea78b471aa7461b48e23c538f41edbacd9c88b080a5a"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_09000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D118892+AND+OBJECTID%3C%3D121283&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:19.424389+00:00",
+        "bytes": 1292921,
+        "sha256": "26aa9fd37e89dd345a23e0ebc5dfa3cac31bc2a4e9d544a42e5dc7a08cfceca0"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_09450.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D121284+AND+OBJECTID%3C%3D125250&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:19.263190+00:00",
+        "bytes": 1644546,
+        "sha256": "21f7cdd871e751edab72a48802b082fb3e20c7856f421ba5401922b5be09bd8a"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_09900.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D125251+AND+OBJECTID%3C%3D128088&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:19.900499+00:00",
+        "bytes": 969759,
+        "sha256": "0983f97be927ecd647292d62b56056f02adc48794ddc9d0a42e7b1faa1362160"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_10350.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D128089+AND+OBJECTID%3C%3D132375&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:20.209920+00:00",
+        "bytes": 1614935,
+        "sha256": "008e8258d8a9bcd5dab9e3e58eeec29df63df0d36f60f643769aa03057fa9ac1"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_10800.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D132376+AND+OBJECTID%3C%3D137692&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:20.832755+00:00",
+        "bytes": 1794841,
+        "sha256": "cad3b74af9827846fce3e1225d3f2d4203fcd70d3979a95ebaa2076b87a4dd4a"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_11250.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D137693+AND+OBJECTID%3C%3D140826&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:20.834752+00:00",
+        "bytes": 1313022,
+        "sha256": "6c43a3550ca1193889e6011aeac1d38e7b19be0004f55047a5d65841ee33194d"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_11700.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D140827+AND+OBJECTID%3C%3D149298&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:20.969999+00:00",
+        "bytes": 1273189,
+        "sha256": "ae29054fba2d1f4e94640996d95923d67767b6fa984cf10cd80c105ebd5785d0"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_12150.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D149299+AND+OBJECTID%3C%3D151587&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:21.942681+00:00",
+        "bytes": 1383416,
+        "sha256": "7322dac2bd8724c2e68f31a3d842e260e369a632551be6721c1493862150982e"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_12600.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D151588+AND+OBJECTID%3C%3D154746&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:21.414169+00:00",
+        "bytes": 1017476,
+        "sha256": "6ed183a1ca8821f1770b9bba94a724fa8b63b54b6181d062ac75f7c69b13974c"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_13050.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D154747+AND+OBJECTID%3C%3D183775&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:21.845862+00:00",
+        "bytes": 1368551,
+        "sha256": "4341c1e3a13da06ab21a63430f3787639e887b173535c3bdf390f192657a8529"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_13500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D183776+AND+OBJECTID%3C%3D188611&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:22.138314+00:00",
+        "bytes": 1431853,
+        "sha256": "e0964d7818f6bbb8a8e3ee3646b0770ea30ab6fa2d9852e7ed2bcde9d0e773aa"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_13950.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D188612+AND+OBJECTID%3C%3D192220&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:23.009187+00:00",
+        "bytes": 1626515,
+        "sha256": "e8c14ad69bef1cf7c47be15edbd50092b1edbe5d07d7faf0b1ec516d8bbe413a"
+      },
+      {
+        "role": "features",
+        "file": "rmn/LUA_ROW_page_14400.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D192221+AND+OBJECTID%3C%3D200930&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:22.542559+00:00",
+        "bytes": 562281,
+        "sha256": "1ab6afde24be033038080e466d3aabb6f5e3aeea9d12d3350cb775b650cd621c"
+      },
+      {
+        "role": "null geometry recheck",
+        "file": "rmn/LUA_ROW_nulls_00000.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?objectIds=101%2C126%2C138%2C139%2C141%2C624%2C642%2C643%2C644%2C675%2C1165%2C2174%2C2665%2C2671%2C2686%2C2689%2C4966%2C4970%2C6507%2C6969%2C7008%2C7838%2C8082%2C8304%2C8306%2C9876%2C9887%2C10905%2C12247%2C12751%2C12757%2C12778%2C12785%2C12796%2C13424%2C13500%2C13519%2C13735%2C14404%2C14697%2C14711%2C14715%2C14753%2C14779%2C15301%2C15306%2C15307%2C15329%2C16854%2C17617%2C17871%2C17894%2C17929%2C18847%2C19393%2C19579%2C20086%2C21109%2C21649%2C21653%2C22155%2C22156%2C22697%2C23231%2C24518%2C24603%2C24612%2C24993%2C25138%2C26178%2C26289%2C27838%2C27869%2C28535%2C28542%2C28671%2C28805%2C30204%2C30403%2C30492%2C41793%2C42111%2C42114%2C42117%2C42147%2C42150%2C42153%2C42259%2C42278%2C45775%2C45779%2C45814%2C45816%2C49912%2C49914%2C49916%2C49917%2C49919%2C49953%2C49955&outFields=OBJECTID%2CCSE_NR%2CCSE_DISP%2CShape__Area%2CCSE_META&returnGeometry=true&outSR=4326&f=json",
+        "utc": "2027-01-01T10:28:59.360368+00:00",
+        "bytes": 15010,
+        "sha256": "dbe94f53442cea4a9df3e054e5cbe1237a76d3b3bf41a67fbd59189a5dece78e"
+      },
+      {
+        "role": "null geometry recheck",
+        "file": "rmn/LUA_ROW_nulls_00100.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?objectIds=52464%2C58647%2C61254%2C63529%2C67660%2C68339%2C70989%2C71013%2C71366%2C71368%2C71405%2C73273%2C73534%2C73561%2C74134%2C74284%2C74607%2C74608%2C74613%2C75762%2C75821%2C75870%2C81075%2C81083%2C83652%2C83663%2C83668%2C83863%2C84042%2C84315%2C85982%2C86331%2C86731%2C87182%2C87254%2C87258%2C87275%2C87735%2C87736%2C87739%2C87774%2C87776%2C87893%2C87951%2C88012%2C88071%2C88102%2C88151%2C88214%2C88217%2C88371%2C88656%2C88687%2C88701%2C88718%2C88753%2C89815%2C89910%2C90793%2C91612%2C91670%2C92012%2C92034%2C92312%2C92426%2C92840%2C93461%2C95292%2C95301%2C95339%2C95343%2C95405%2C95458%2C97595%2C97603%2C97633%2C97657%2C97694%2C97800%2C98034%2C98210%2C98216%2C98221%2C98301%2C98647%2C98758%2C99464%2C99661%2C99858%2C99869%2C100015%2C100216%2C101364%2C101492%2C101606%2C101661%2C103227%2C103391%2C103402%2C105116&outFields=OBJECTID%2CCSE_NR%2CCSE_DISP%2CShape__Area%2CCSE_META&returnGeometry=true&outSR=4326&f=json",
+        "utc": "2027-01-01T10:28:59.668792+00:00",
+        "bytes": 13765,
+        "sha256": "2bd22c248548fbf634747bbe0da317ed19cc5af39824d9d87a822381a5ea7c51"
+      },
+      {
+        "role": "null geometry recheck",
+        "file": "rmn/LUA_ROW_nulls_00200.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?objectIds=105214%2C105236%2C107744%2C108387%2C109045%2C109056%2C109070%2C109071%2C110031%2C110260%2C110570%2C110678%2C110684%2C110823%2C110824%2C110941%2C110984%2C111025%2C111026%2C111027%2C111143%2C111147%2C111152%2C111609%2C111627%2C111965%2C111969%2C111970%2C111971%2C111972%2C112329%2C112560%2C112658%2C112715%2C112729%2C113340%2C113373%2C113395%2C113418%2C113421%2C113424%2C113425%2C113436%2C114836%2C114837%2C115015%2C115017%2C115119%2C115182%2C115266%2C115281%2C115432%2C115839%2C115902%2C116015%2C116025%2C116927%2C116930%2C117150%2C117163%2C117187%2C117189%2C117337%2C118042%2C118197%2C118250%2C118304%2C118307%2C118463%2C118742%2C118780%2C119126%2C119354%2C119947%2C120047%2C120051%2C120061%2C120602%2C120626%2C120676%2C120678%2C120688%2C120805%2C121137%2C121280%2C121611%2C122737%2C123185%2C123488%2C123493%2C123534%2C123544%2C123567%2C123646%2C123897%2C124716%2C124727%2C124735%2C124809%2C124900&outFields=OBJECTID%2CCSE_NR%2CCSE_DISP%2CShape__Area%2CCSE_META&returnGeometry=true&outSR=4326&f=json",
+        "utc": "2027-01-01T10:28:59.960247+00:00",
+        "bytes": 13259,
+        "sha256": "9df0bb8e0e5ff71f47322de6944959bf39c446c4a699bd9d6c29ad6838ff5f01"
+      },
+      {
+        "role": "null geometry recheck",
+        "file": "rmn/LUA_ROW_nulls_00300.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?objectIds=124924%2C125061%2C125237%2C125246%2C125610%2C125677%2C126834%2C127082%2C127446%2C127447%2C127567%2C127612%2C127626%2C127643%2C127832%2C127860%2C127861%2C127864%2C127876%2C128028%2C128633%2C128634%2C128661%2C128662%2C129687%2C129778%2C129933%2C129937%2C129969%2C129971%2C132704%2C132731%2C132789%2C133111%2C133122%2C133130%2C133166%2C133174%2C133185%2C133364%2C133388%2C133454%2C133455%2C133476%2C133617%2C133699%2C133794%2C136057%2C136061%2C136829%2C136830%2C136831%2C136934%2C137610%2C138339%2C138351%2C138708%2C138752%2C138768%2C139589%2C140585%2C140655%2C140656%2C141270%2C141293%2C141307%2C143486%2C145153%2C147130%2C148751%2C148805%2C149316%2C149322%2C149326%2C149327%2C149331%2C149835%2C150259%2C151395%2C151398%2C151442%2C151483%2C151502%2C151544%2C153836%2C154292%2C154533%2C154544%2C154583%2C154624%2C154670%2C154747%2C157074%2C157098%2C157120%2C157161%2C157186%2C175537%2C175540%2C176567&outFields=OBJECTID%2CCSE_NR%2CCSE_DISP%2CShape__Area%2CCSE_META&returnGeometry=true&outSR=4326&f=json",
+        "utc": "2027-01-01T10:29:00.262682+00:00",
+        "bytes": 14931,
+        "sha256": "cc9f4b8d3a6ccb001c32b80704b0726d22229f6f19a606e800e710331ce45dae"
+      },
+      {
+        "role": "null geometry recheck",
+        "file": "rmn/LUA_ROW_nulls_00400.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0/query?objectIds=177625%2C178073%2C179045%2C179050%2C181014%2C183805%2C183826%2C183833%2C184304%2C184552%2C184553%2C187299%2C187618%2C187798%2C187799%2C187800%2C187851%2C187891%2C188042%2C188240%2C188300%2C188302%2C188419%2C189415%2C189419%2C189424%2C189581%2C190308%2C190731%2C190799%2C190858%2C191109%2C191165%2C191985%2C192221%2C192287%2C192354%2C196961%2C196966%2C197335%2C197340%2C197479%2C197518%2C197520%2C200930&outFields=OBJECTID%2CCSE_NR%2CCSE_DISP%2CShape__Area%2CCSE_META&returnGeometry=true&outSR=4326&f=json",
+        "utc": "2027-01-01T10:29:00.546152+00:00",
+        "bytes": 6338,
+        "sha256": "915eddfe32bc5fca4a3068dd93d27b2c8065fabc0bd27fba86cb74fbc01f64c2"
+      }
+    ]
+  },
+  "mineral-materials": {
+    "service": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Mineral_Materials/FeatureServer/0",
+    "count": 1757,
+    "dispositions": {
+      "Pending": 60,
+      "Closed": 1519,
+      "Interim": 36,
+      "Authorized": 142
+    },
+    "responses": [
+      {
+        "role": "metadata",
+        "file": "core/mineral-materials-verified-metadata.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Mineral_Materials/FeatureServer/0?f=json",
+        "utc": "2027-01-01T10:35:14.991499+00:00",
+        "bytes": 13431,
+        "sha256": "0476ad94f5fe926ca4ff7cb5fb8cb0a71359eab92a8cc909572473141766f8ba"
+      },
+      {
+        "role": "ids",
+        "file": "core/mineral-materials-verified-ids.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Mineral_Materials/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&returnIdsOnly=true&f=json",
+        "utc": "2027-01-01T10:35:15.350328+00:00",
+        "bytes": 9738,
+        "sha256": "86015fa825551f8eeecbf56ef7d4a440e8f42c0b41798981364a3ceb9b4a9307"
+      },
+      {
+        "role": "geographic cross-check",
+        "file": "core/mineral-materials-broad.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Mineral_Materials/FeatureServer/0/query?where=GEO_STATE+LIKE+%27%25CA%25%27&returnIdsOnly=true&f=json",
+        "utc": "2027-01-01T10:30:03.311305+00:00",
+        "bytes": 9738,
+        "sha256": "86015fa825551f8eeecbf56ef7d4a440e8f42c0b41798981364a3ceb9b4a9307"
+      },
+      {
+        "role": "count",
+        "file": "core/mineral-materials-total.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Mineral_Materials/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&returnCountOnly=true&f=json",
+        "utc": "2027-01-01T10:30:03.437069+00:00",
+        "bytes": 14,
+        "sha256": "1d03b3a103439fc3cb7ca89691a703d03338d3c61c84e0d6edea23af25c5854e"
+      },
+      {
+        "role": "grouped counts",
+        "file": "core/mineral-materials-dispositions.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Mineral_Materials/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&groupByFieldsForStatistics=CSE_DISP&returnGeometry=false&outStatistics=%5B%7B%22statisticType%22%3A%22count%22%2C%22onStatisticField%22%3A%22OBJECTID%22%2C%22outStatisticFieldName%22%3A%22N_CASES%22%7D%5D&f=json",
+        "utc": "2027-01-01T10:30:03.615237+00:00",
+        "bytes": 463,
+        "sha256": "810b1ed230d919ab4574ebcbde8ca3e463cb142f71dee7ec76bcd87965b2c618"
+      },
+      {
+        "role": "features",
+        "file": "rmn/Mineral_Materials_page_00000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Mineral_Materials/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D41+AND+OBJECTID%3C%3D9678&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:11.828590+00:00",
+        "bytes": 710756,
+        "sha256": "7f4980b19c67a789c03fe3e54c089ae73990d53ac352f45b77b608011621716e"
+      },
+      {
+        "role": "features",
+        "file": "rmn/Mineral_Materials_page_00450.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Mineral_Materials/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D9679+AND+OBJECTID%3C%3D10128&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:11.989290+00:00",
+        "bytes": 686206,
+        "sha256": "fc8d6f9408686b30614839209f9bdc58d06326384ab202ea9f1cc39aeb812442"
+      },
+      {
+        "role": "features",
+        "file": "rmn/Mineral_Materials_page_00900.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Mineral_Materials/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D10129+AND+OBJECTID%3C%3D12275&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:12.302704+00:00",
+        "bytes": 675532,
+        "sha256": "9f3b1f3c75543441265a5ac05b9415f45e29cf7b65ab2f1f29110f95014f311c"
+      },
+      {
+        "role": "features",
+        "file": "rmn/Mineral_Materials_page_01350.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Mineral_Materials/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D12276+AND+OBJECTID%3C%3D35749&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:12.337713+00:00",
+        "bytes": 586779,
+        "sha256": "aecf3db47b67bfead5d59e4ec4ad1cf758c24a4dfa4a6b5038787423984f9c47"
+      },
+      {
+        "role": "null geometry recheck",
+        "file": "rmn/Mineral_Materials_nulls_00000.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Mineral_Materials/FeatureServer/0/query?objectIds=515%2C542%2C6413%2C7802%2C8752%2C8807%2C9568%2C9574%2C9805%2C10108%2C10357%2C10454%2C10455%2C10457%2C10498%2C10499%2C10511%2C10768%2C11512%2C11543%2C11597%2C11598%2C12354%2C19624%2C23020%2C23135%2C27743%2C27753%2C32173%2C34759%2C34760%2C34761%2C34778%2C34779%2C34780%2C34782%2C34798%2C34842%2C34848%2C35743&outFields=OBJECTID%2CCSE_NR%2CCSE_DISP%2CShape__Area%2CCSE_META&returnGeometry=true&outSR=4326&f=json",
+        "utc": "2027-01-01T10:28:56.452305+00:00",
+        "bytes": 5767,
+        "sha256": "8c651d22b7c9112b91f080b83292802bab84ccb9c460af6e635838e1032c1091"
+      }
+    ]
+  },
+  "non-energy-leasables": {
+    "service": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Non_Energy_Leasables/FeatureServer/0",
+    "count": 204,
+    "dispositions": {
+      "Authorized": 24,
+      "Closed": 172,
+      "Interim": 7,
+      "Pending": 1
+    },
+    "responses": [
+      {
+        "role": "metadata",
+        "file": "core/non-energy-leasables-verified-metadata.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Non_Energy_Leasables/FeatureServer/0?f=json",
+        "utc": "2027-01-01T10:35:15.304913+00:00",
+        "bytes": 13173,
+        "sha256": "f9a34dbb84d9116e4825be0bb5ece03ef6960f40dd1e7cf20b2c1b274bfb3801"
+      },
+      {
+        "role": "ids",
+        "file": "core/non-energy-leasables-verified-ids.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Non_Energy_Leasables/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&returnIdsOnly=true&f=json",
+        "utc": "2027-01-01T10:35:15.740599+00:00",
+        "bytes": 1056,
+        "sha256": "27342b852419c199da73757a7a9390e1f804f72d7599aa212b2f61c51188f297"
+      },
+      {
+        "role": "geographic cross-check",
+        "file": "core/non-energy-leasables-broad.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Non_Energy_Leasables/FeatureServer/0/query?where=GEO_STATE+LIKE+%27%25CA%25%27&returnIdsOnly=true&f=json",
+        "utc": "2027-01-01T10:30:03.636696+00:00",
+        "bytes": 1056,
+        "sha256": "27342b852419c199da73757a7a9390e1f804f72d7599aa212b2f61c51188f297"
+      },
+      {
+        "role": "count",
+        "file": "core/non-energy-leasables-total.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Non_Energy_Leasables/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&returnCountOnly=true&f=json",
+        "utc": "2027-01-01T10:30:03.859779+00:00",
+        "bytes": 13,
+        "sha256": "9a2c0476c2c1f46d25ba0f4e8431e70278375f306841214ac965c8a5abc4ee76"
+      },
+      {
+        "role": "grouped counts",
+        "file": "core/non-energy-leasables-dispositions.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Non_Energy_Leasables/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&groupByFieldsForStatistics=CSE_DISP&returnGeometry=false&outStatistics=%5B%7B%22statisticType%22%3A%22count%22%2C%22onStatisticField%22%3A%22OBJECTID%22%2C%22outStatisticFieldName%22%3A%22N_CASES%22%7D%5D&f=json",
+        "utc": "2027-01-01T10:30:04.066925+00:00",
+        "bytes": 459,
+        "sha256": "3500e29a36ba674b9863e62e84dfc7cbc361045b92c77fbbd95d39bc1003d0f0"
+      },
+      {
+        "role": "features",
+        "file": "rmn/Non_Energy_Leasables_page_00000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Non_Energy_Leasables/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27+AND+OBJECTID%3E%3D1+AND+OBJECTID%3C%3D6783&orderByFields=OBJECTID&outFields=%2A&returnGeometry=true&outSR=4326&f=geojson",
+        "utc": "2027-01-01T10:26:11.861030+00:00",
+        "bytes": 590476,
+        "sha256": "e5a8b9c4d47d49d45bff5670766b1722db8e2404763688ee0331ef61acc10986"
+      },
+      {
+        "role": "null geometry recheck",
+        "file": "rmn/Non_Energy_Leasables_nulls_00000.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Non_Energy_Leasables/FeatureServer/0/query?objectIds=3159%2C3160%2C3377&outFields=OBJECTID%2CCSE_NR%2CCSE_DISP%2CShape__Area%2CCSE_META&returnGeometry=true&outSR=4326&f=json",
+        "utc": "2027-01-01T10:28:57.366097+00:00",
+        "bytes": 998,
+        "sha256": "76b1b471a37d0f354aa95ac1920222d17fb26cd6a782583754d64f0771d1a814"
+      }
+    ]
+  },
+  "geothermal": {
+    "service": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Geothermal_Leases/FeatureServer/0",
+    "count": 1328,
+    "dispositions": {
+      "Closed": 1261,
+      "Interim": 6,
+      "Authorized": 61
+    },
+    "responses": [
+      {
+        "role": "metadata",
+        "file": "geo/geothermal-metadata.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Geothermal_Leases/FeatureServer/0?f=pjson",
+        "utc": "2027-01-01T10:25:07.495369+00:00",
+        "bytes": 15171,
+        "sha256": "5dd3f62371729fb0d303664d84bf5f0ba8398cc00f0baf2780d419429415eebf"
+      },
+      {
+        "role": "ids",
+        "file": "geo/geothermal-ids.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Geothermal_Leases/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&returnIdsOnly=true&f=json",
+        "utc": "2027-01-01T10:25:09.026008+00:00",
+        "bytes": 5754,
+        "sha256": "cf2c990038bfc58fa839f60d4f0d1873ef7fd47e0990cc3ea5939be85bf397ea"
+      },
+      {
+        "role": "geographic cross-check",
+        "file": "core/geothermal-broad.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Geothermal_Leases/FeatureServer/0/query?where=GEO_STATE+LIKE+%27%25CA%25%27&returnIdsOnly=true&f=json",
+        "utc": "2027-01-01T10:30:03.976063+00:00",
+        "bytes": 5754,
+        "sha256": "cf2c990038bfc58fa839f60d4f0d1873ef7fd47e0990cc3ea5939be85bf397ea"
+      },
+      {
+        "role": "count",
+        "file": "core/geothermal-total.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Geothermal_Leases/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&returnCountOnly=true&f=json",
+        "utc": "2027-01-01T10:30:04.154728+00:00",
+        "bytes": 14,
+        "sha256": "8f27de66e6a251d0ba7f8ef4826e2ed6098dd5c51652841cbd7d894d6e43b5d7"
+      },
+      {
+        "role": "grouped counts",
+        "file": "core/geothermal-dispositions.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Geothermal_Leases/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&groupByFieldsForStatistics=CSE_DISP&returnGeometry=false&outStatistics=%5B%7B%22statisticType%22%3A%22count%22%2C%22onStatisticField%22%3A%22OBJECTID%22%2C%22outStatisticFieldName%22%3A%22N_CASES%22%7D%5D&f=json",
+        "utc": "2027-01-01T10:30:04.435203+00:00",
+        "bytes": 410,
+        "sha256": "30d1c49fc20968e30ac43f52385c2c731865a2137563cdc982f26b8a44ec613b"
+      },
+      {
+        "role": "features",
+        "file": "geo/geothermal-part-00000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Geothermal_Leases/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=0&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:09.859450+00:00",
+        "bytes": 1418892,
+        "sha256": "9a977fe1632703c9322722e9978143333677f2eb191513439cf5bb4ae94ebe4b"
+      },
+      {
+        "role": "features",
+        "file": "geo/geothermal-part-00500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Geothermal_Leases/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=500&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:09.969244+00:00",
+        "bytes": 1334325,
+        "sha256": "4fc5e3e7e2dc423560e53ac4cd9c56bdf57f062eb8c598e558e8c1947eba8c47"
+      },
+      {
+        "role": "features",
+        "file": "geo/geothermal-part-01000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Geothermal_Leases/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=1000&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:10.849598+00:00",
+        "bytes": 798379,
+        "sha256": "2c39b6cfb9bfc5b421a02a914c420acdebdb7e72d32916f5f88791771f203e58"
+      },
+      {
+        "role": "null geometry recheck",
+        "file": "geo/geothermal-null-check-00000.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Geothermal_Leases/FeatureServer/0/query?objectIds=194%2C226%2C227%2C228%2C515%2C516%2C519%2C641%2C902%2C905%2C906%2C914%2C915%2C916%2C917%2C918%2C924%2C925%2C926%2C927%2C952%2C953%2C959%2C979%2C4476%2C5262%2C7379%2C7380&outFields=OBJECTID%2CCSE_NR%2CCSE_DISP%2CCSE_META%2CShape__Area&outSR=4326&returnGeometry=true&f=json",
+        "utc": "2027-01-01T10:28:34.932539+00:00",
+        "bytes": 5796,
+        "sha256": "60a6b4d48f9469883cbd26ddbc6e5fb4eeb2f3ac366531aa26196b2cfba1a1dc"
+      }
+    ]
+  },
+  "lua-lpe": {
+    "service": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0",
+    "count": 10827,
+    "dispositions": {
+      "Authorized": 331,
+      "Closed": 10178,
+      "Interim": 159,
+      "Pending": 159
+    },
+    "responses": [
+      {
+        "role": "metadata",
+        "file": "geo/lua-lpe-metadata.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0?f=pjson",
+        "utc": "2027-01-01T10:25:07.582207+00:00",
+        "bytes": 16592,
+        "sha256": "da9d005684fb58fa00d874e0b6861be71082a07d42b41b5665fac1b0fa4a5af4"
+      },
+      {
+        "role": "ids",
+        "file": "geo/lua-lpe-ids.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&returnIdsOnly=true&f=json",
+        "utc": "2027-01-01T10:25:08.477532+00:00",
+        "bytes": 60984,
+        "sha256": "0caec840164609a8f3c81eb2d482d26f87c502dd25156ea1448cc336b87805e6"
+      },
+      {
+        "role": "geographic cross-check",
+        "file": "core/lua-lpe-broad.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE+LIKE+%27%25CA%25%27&returnIdsOnly=true&f=json",
+        "utc": "2027-01-01T10:30:04.562964+00:00",
+        "bytes": 60984,
+        "sha256": "c416c55c7ed4b0037d27bf15f51b4b8d64a9d20cf500d3eeea1a4a035032932a"
+      },
+      {
+        "role": "count",
+        "file": "core/lua-lpe-total.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&returnCountOnly=true&f=json",
+        "utc": "2027-01-01T10:30:04.587918+00:00",
+        "bytes": 15,
+        "sha256": "e79cbffd80870a435259cf9d0ea9b475c90e090c31e67e087a048aa929491f13"
+      },
+      {
+        "role": "grouped counts",
+        "file": "core/lua-lpe-dispositions.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&groupByFieldsForStatistics=CSE_DISP&returnGeometry=false&outStatistics=%5B%7B%22statisticType%22%3A%22count%22%2C%22onStatisticField%22%3A%22OBJECTID%22%2C%22outStatisticFieldName%22%3A%22N_CASES%22%7D%5D&f=json",
+        "utc": "2027-01-01T10:30:05.004140+00:00",
+        "bytes": 466,
+        "sha256": "b2546833214c08761c33b6cfeae7fa48390a4b7cf05c867998c9720e5d85f66a"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-00000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=0&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:10.564131+00:00",
+        "bytes": 934261,
+        "sha256": "228a89c8c852c66269ad9072b716094e746a63c33014fe01d3defd799d724b72"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-00500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=500&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:11.383100+00:00",
+        "bytes": 1039620,
+        "sha256": "bee044133318a70930a41f8f7819ff46ab453f33ee8011e45b97794635bc9772"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-01000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=1000&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:11.384598+00:00",
+        "bytes": 1233831,
+        "sha256": "5508da3a4645161659ed5d0f8b4a98d20679f4bcfef59d355b9265bd9f51d43a"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-01500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=1500&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:12.257466+00:00",
+        "bytes": 1609333,
+        "sha256": "730194d0af98871a3e17f07666b06003791800fea2827fedc1976c0ad4b7fea3"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-02000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=2000&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:12.058339+00:00",
+        "bytes": 1100770,
+        "sha256": "5660213c4e4e511ad0e6ed95fa71aca3afae0bd00f5c37fb4c25b7e8339f4743"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-02500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=2500&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:12.748548+00:00",
+        "bytes": 995469,
+        "sha256": "0dc95c2d85e5ec2df9e06ba15ce11e55c81c018548f92e67045522b8cec1012d"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-03000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=3000&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:13.102386+00:00",
+        "bytes": 1398643,
+        "sha256": "1a47431b91db27a7e850082d0c8ac5629f3bfa62ad01f1b59d4bcb0533e9ee03"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-03500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=3500&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:13.373878+00:00",
+        "bytes": 1002182,
+        "sha256": "fd8631337606072c1f6d1d3498dc22bf0220a3a7b5dd948894b302769deee128"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-04000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=4000&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:13.673818+00:00",
+        "bytes": 1106613,
+        "sha256": "87b18cf9d3ea7a13f2f05496a1883ebb77ee274e93f9a57dce2df62b6b50d58c"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-04500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=4500&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:14.012185+00:00",
+        "bytes": 1109166,
+        "sha256": "f2b27a7af4933eba3021ee27926571d5d57fdd90cb997e9fe4083c2f50e967b4"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-05000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=5000&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:14.229779+00:00",
+        "bytes": 920353,
+        "sha256": "881739044527ad4d264c1335df0644ebb3ed5f6e8e2d25559314cf8513e9268d"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-05500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=5500&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:14.863593+00:00",
+        "bytes": 1048144,
+        "sha256": "63f196c8ea8fe81b0697340a68d2bbb7623d78649735ba73fca9b2da22585347"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-06000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=6000&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:15.148062+00:00",
+        "bytes": 1256780,
+        "sha256": "3d0a2b83ddee19791fb75fe529f0c3555b30392c85eed5819c07016c58f13cd0"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-06500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=6500&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:15.528850+00:00",
+        "bytes": 1066602,
+        "sha256": "986f8f2632ac543f50b21e9909e43809db3ecb21bcfaf0b52a0efa3b5f0b3262"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-07000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=7000&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:15.791360+00:00",
+        "bytes": 1075623,
+        "sha256": "02d1fbb0b3b43c2402b6adc6701f7db3891f7295bb40466faa8890f0c9c29a58"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-07500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=7500&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:16.410203+00:00",
+        "bytes": 1129531,
+        "sha256": "c8155748ad0a32c584873d7ff15caa065d33f3b2f9dc64d70d86095e6765dbee"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-08000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=8000&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:16.410203+00:00",
+        "bytes": 1073692,
+        "sha256": "8a098c5d56046334d7ba9003c53edb5f0ef65c8da4c8223aa0f55e4c7aa6a123"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-08500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=8500&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:17.051503+00:00",
+        "bytes": 1262990,
+        "sha256": "ccb38e125014bc4c3dde42dd44a11a26083186dd1ec41617e80f1a8fd9de1c7a"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-09000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=9000&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:17.175271+00:00",
+        "bytes": 996597,
+        "sha256": "918b94737e0646b33f08ef969ffb3891e65100b0dc0e3a8214bfdc32d593cd2c"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-09500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=9500&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:17.593989+00:00",
+        "bytes": 857738,
+        "sha256": "8ea9fbc83a5832f77400af12bb5fb707caf312444b0ece42250c04bbcfd91a7f"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-10000.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=10000&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:18.036661+00:00",
+        "bytes": 906235,
+        "sha256": "adaf00d0862a07182bad3b3ba31b77aaf75a50cacad33bd48b5a53613be92080"
+      },
+      {
+        "role": "features",
+        "file": "geo/lua-lpe-part-10500.geojson",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?where=GEO_STATE%3D%27CA%27&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=OBJECTID+ASC&resultOffset=10500&resultRecordCount=500&f=geojson",
+        "utc": "2027-01-01T10:25:18.109026+00:00",
+        "bytes": 546692,
+        "sha256": "933fce60984c98cc9873d1b78bdd8eb1f725c495de9e5a35b36e8d8185899dbc"
+      },
+      {
+        "role": "null geometry recheck",
+        "file": "geo/lua-lpe-null-check-00000.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?objectIds=63%2C73%2C74%2C94%2C201%2C216%2C252%2C273%2C288%2C325%2C326%2C340%2C369%2C388%2C423%2C445%2C482%2C483%2C485%2C621%2C622%2C733%2C758%2C1571%2C1587%2C1694%2C1797%2C1877%2C1977%2C2004%2C2637%2C2773%2C2943%2C3074%2C3722%2C3772%2C3774%2C4770%2C4928%2C4929%2C4986%2C5076%2C5105%2C5171%2C5383%2C6685%2C6690%2C6772%2C6812%2C6883%2C6949%2C7117%2C7130%2C11868%2C11905%2C11907%2C13532%2C13533%2C13535%2C13557%2C13582%2C13595%2C13674%2C13722%2C13873%2C14782%2C14846%2C15035%2C15059%2C15177%2C15354%2C15453%2C15830%2C15852%2C16300%2C16410%2C16448%2C16523%2C16524%2C16599%2C16629%2C16688%2C16794%2C16808%2C16842%2C16890%2C16917%2C17162%2C17510%2C17515%2C17541%2C17557%2C17577%2C17583%2C17586%2C17641%2C17658%2C17659%2C17687%2C17703&outFields=OBJECTID%2CCSE_NR%2CCSE_DISP%2CCSE_META%2CShape__Area&outSR=4326&returnGeometry=true&f=json",
+        "utc": "2027-01-01T10:28:36.971727+00:00",
+        "bytes": 15152,
+        "sha256": "29964ac019d70ed43424cd61b46069752afc753bc0bb6971d29d381751a18b29"
+      },
+      {
+        "role": "null geometry recheck",
+        "file": "geo/lua-lpe-null-check-00100.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?objectIds=17759%2C17764%2C17781%2C17783%2C17800%2C18620%2C18791%2C18874%2C18883%2C18984%2C19664%2C19894%2C20566%2C20620%2C20780%2C20867%2C30997%2C31043%2C34299%2C34311%2C34312%2C34313%2C34834%2C34853%2C34859%2C34860%2C34863%2C34868%2C34876%2C34900%2C34903%2C34904%2C34911%2C34921%2C34923%2C34931%2C35204%2C35210%2C35275%2C35336%2C35563%2C35745%2C35829%2C35831%2C36391%2C36502%2C36504%2C36513%2C36723%2C36838%2C36967%2C37033%2C37077%2C37085%2C37092%2C37094%2C37096%2C37135%2C37139%2C37140%2C37142%2C37161%2C38930%2C38931%2C38932%2C38935%2C38936%2C38943%2C38945%2C38950%2C38951%2C38952%2C38954%2C38958%2C38959%2C38960%2C38961%2C38963%2C38967%2C38968%2C38969%2C38971%2C38972%2C38973%2C38974%2C38975%2C38976%2C38978%2C38981%2C38982%2C38983%2C38985%2C38986%2C38988%2C38992%2C38993%2C38994%2C39003%2C39004%2C39009&outFields=OBJECTID%2CCSE_NR%2CCSE_DISP%2CCSE_META%2CShape__Area&outSR=4326&returnGeometry=true&f=json",
+        "utc": "2027-01-01T10:28:37.298616+00:00",
+        "bytes": 13200,
+        "sha256": "21d6adae07b6a6fea14dd5e71ac63d57f27c7545109e86613eee154c0d9758b0"
+      },
+      {
+        "role": "null geometry recheck",
+        "file": "geo/lua-lpe-null-check-00200.json",
+        "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0/query?objectIds=39013%2C39014%2C39019%2C39021%2C39022%2C39023%2C39029%2C39033%2C39043%2C39045%2C39056%2C39060%2C39467%2C39468%2C39490%2C39495%2C39499%2C39518%2C39531%2C39543%2C39547%2C39560%2C39578%2C39579%2C39617%2C39619%2C39633%2C39642%2C39643&outFields=OBJECTID%2CCSE_NR%2CCSE_DISP%2CCSE_META%2CShape__Area&outSR=4326&returnGeometry=true&f=json",
+        "utc": "2027-01-01T10:28:37.591569+00:00",
+        "bytes": 4027,
+        "sha256": "863dedbe0363b77b8a8d85a7c5f8a46ad136a89142db0078b82a12d0b7c8a05e"
+      }
+    ]
+  }
+}

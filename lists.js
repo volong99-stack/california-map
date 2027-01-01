@@ -17,7 +17,7 @@ function toCSV(name,rows){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type:'text/csv;charset=utf-8'}));a.download='California-'+name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),15000);
 }
 function choices(){
- const available=layers().filter(k=>!['CA','Unit','section','township','surface'].includes(k));
+ const available=layers().filter(k=>!['CA','Unit','section','township','surface',...inventorySlots].includes(k));
  if(isOn('production'))available.unshift(grid());
  if(isOn('agreements'))available.splice(available.findIndex(k=>!['section','township','well','facilities','Lease'].includes(k))<0?available.length:available.findIndex(k=>!['section','township','well','facilities','Lease'].includes(k)),0,'agreements');
  if(isOn('surface'))available.push('surface');
@@ -37,6 +37,8 @@ function listData(){
   }
   return [...ops.values()].sort((a,b)=>b.idle-a.idle);
  }
+ if(view==='Lease')return [...visible('Lease'),...visible('leaseInventory')];
+ if(view==='PA')return [...visible('PA'),...visible('paInventory')];
  return visible(view);
 }
 function openList(what,k,q=''){
@@ -62,7 +64,7 @@ function pageRows(){
  page=Math.min(Math.max(0,Math.ceil(allRows.length/perPage)-1),page);
  const start=page*perPage,rows=allRows.slice(start,start+perPage);
  $('layerRowsCount').textContent=rows.length?fmt(start+1)+'-'+fmt(start+rows.length)+' of '+fmt(allRows.length)+' matches':'0 matches';
- $('layerRows').innerHTML=rows.map((r,i)=>'<button type="button" data-row="'+(start+i)+'">'+esc([r.id,r.name,r.status,r.operator||r.OperatorName,view==='idle'?r.zeroMonths+' months':view==='startup'?fmt(r.startup)+' bbl/d':view==='standing'?fmt(r.count)+' wells':r.kind].filter(Boolean).join(' · '))+'</button>').join('');
+ $('layerRows').innerHTML=rows.map((r,i)=>'<button type="button" data-row="'+(start+i)+'">'+esc([r.id,r.name,r.disposition||r.status, fed.includes(r.layer)?r.status:null,mlrsLayer[r.layer]&&!r.g?'CHECK · no polygon':null,r.operator||r.OperatorName,view==='idle'?r.zeroMonths+' months':view==='startup'?fmt(r.startup)+' bbl/d':view==='standing'?fmt(r.count)+' wells':r.kind].filter(Boolean).join(' · '))+'</button>').join('');
  $('layerRows').scrollTop=0;$('layerPrev').disabled=!page;$('layerNext').disabled=start+rows.length>=allRows.length;
  $('exportLayer').disabled=!allRows.length;$('exportLayer').textContent='Export all '+fmt(allRows.length)+' matches to CSV';
  pref.list={view,page,queries,filter:$('layerListFilterOn').checked};
@@ -76,8 +78,13 @@ $('layerPrev').onclick=()=>{if(page>0){page--;pageRows();save()}};
 $('layerNext').onclick=()=>{if((page+1)*perPage<allRows.length){page++;pageRows();save()}};
 $('layerRows').onclick=e=>{const r=allRows[e.target.dataset.row];if(!r)return;if(view==='standing')openList('layers','well',r.id);else select(r)};
 function exportRow(r,detail=false){
- if(!r.g&&r.layer!=='well')return r;
+ if(!r.g&&r.layer!=='well'&&!mlrsLayer[r.layer])return r;
  const obj={...r};
+ if(mlrsLayer[r.layer]){
+  obj.sourceLayer=mlrsLayer[r.layer];
+  obj.disposition=r.disposition||r.disp;
+  obj.location=r.g?'Mapped':'CHECK';
+ }
  if(r.g)obj.geometry_rings_wgs84=CARegister.rings(r);
  if(['section','township'].includes(r.layer)){
   Object.assign(obj,{shade_formation:$('formation').value||'All',shade_metric:$('metric').selectedOptions[0].text,shade_value:gridValue(r,+$('metric').value),shade_wells:gridStats(r)?.[2]});
@@ -115,7 +122,7 @@ function pointHeader(ll,rows){
  let out='<section><h4>Location / legal section</h4>'+esc(ll?ll.lat.toFixed(6)+', '+ll.lng.toFixed(6):'CHECK · No mapped position')+'<br>'+esc(rows.find(x=>['section','township'].includes(x.layer))?.name||'No visible survey cell here')+'</section>';
  const groups=new Map();
  for(let [i,r] of rows.entries()){const k=r.layer==='surface'?'Surface owner':r.layer==='CA'||r.layer==='Unit'?'Agreements':names[r.layer];if(!groups.has(k))groups.set(k,[]);groups.get(k).push([i,r])}
- for(const [name,list] of groups)out+='<section><h4>'+esc(name)+' ('+list.length+')</h4>'+list.slice(0,60).map(([i,r])=>'<button class="mcp-item" data-hit="'+i+'"><b>'+esc(r.name||r.id)+'</b>'+esc([r.id,r.status,r.operator].filter(Boolean).join(' · '))+'</button>').join('')+(list.length>60?'All hits available in Detail. Zoom to separate.':'')+'</section>';
+ for(const [name,list] of groups)out+='<section><h4>'+esc(name)+' ('+list.length+')</h4>'+list.slice(0,60).map(([i,r])=>'<button class="mcp-item" data-hit="'+i+'"><b>'+esc(r.name||r.id)+'</b>'+esc([r.id,r.disposition||r.status,r.operator].filter(Boolean).join(' · '))+'</button>').join('')+(list.length>60?'All hits available in Detail. Zoom to separate.':'')+'</section>';
  return out;
 }
 function blankPoint(ll){clearCard();card.hidden=false;fold(card,false);$('cardTitle').textContent='Location';$('hitList').innerHTML=pointHeader(ll,[])+'<div class="muted">No visible features at this point.</div>'}
@@ -163,12 +170,14 @@ async function select(r,zoom=true,records=[],ll=null){
   if(r.links.length)s+='<h3>ONRR commitments</h3>'+caseLinks(r.links);
   if(r.via.length)s+='<h3>Allocated through</h3>'+caseLinks(r.via);
   if(r.apis.length)s+='<h3>Supporting APIs</h3>'+(isOn('well')?r.apis.map(a=>apiMap.get(a)).filter(a=>a&&filtered.includes(a)).map(jump).join(' ')||'No matching wells in current filters.':'Turn on Wells to inspect supporting points.');
+ }else if(mlrsLayer[k]){
+  s+=CAMLRS.detail(r);
  }else if(k==='stateAgreements'){
   s+=CARegister.agreementDetail(r);
  }else{
   const labels={x:'Longitude',y:'Latitude',operator:'MLRS party',oil:'Oil since 2020 (bbl)',oil3:'Jun–Aug 2026 (bbl/day)',oil3wells:'Rate cohort',wells:'Reporting wells'};
   s+=table(Object.entries(r).filter(([k])=>!['box','g','layer','url'].includes(k)).map(([k,v])=>[labels[k]||k,v]));
-  if(r.url)s+=link('MLRS record ↗',r.url)+(k==='geothermal'?' · '+CARegister.registerLink(r.id):'');
+  if(r.url)s+=link('MLRS record ↗',r.url);
   const calgem='https://gis.conservation.ca.gov/server/rest/services/';
   const source=k==='field'?'CalGEM/Admin_Bounds/MapServer/0':k==='permits'?'WellSTAR/Notices/MapServer/1':k==='facilities'?'WellSTAR/Facilities/MapServer/'+({'Tank':0,'Pit/Sump':1,'Setting':2})[r.Kind]:null;
   if(source)s+=link('CalGEM record ↗',calgem+source+'/query?objectIds='+(r.OBJECTID||r.id)+'&outFields=*&returnGeometry=false&f=pjson');

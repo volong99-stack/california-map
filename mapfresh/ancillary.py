@@ -18,14 +18,17 @@ from version import digest
 # rings only for a byte-equivalent geometry sequence, including nulls.
 GEOMETRY = {
     "claims": "12bec0d7e14f4a3ddeb65c5b807b02927bbb67eb72ff05f32894ed0a5df02ff3",
-    "row": "e06267c2acfc8bae18191e48c6acb303392c28994594e9b350e214d3d1d4b4c4",
-    "materials": "169ef22f8b38a8e6967c50f91c10d7477c1b406d8f65c7098c67dc76b9ce559f",
-    "nonenergy": "ec11bab9a494512e9c6aa42d706f615656c9059234fd7cd50b9f08ddd609c5f2",
+    "row": "cac4e188fdc9a919966a90b5b614a9ec258e29dfaacd98646c6e3c321a6a9804",
+    "materials": "ce02917fbf7c94370d41682068cfa66a20d78d7e12f7ea8e53a6a004cc1fe5f2",
+    "nonenergy": "df09e2820c14187a158f68926fc728460ded7c9e71dc838d6837f2d7751309a1",
     "acquisitions": "53f24a0b2302861959f14ef3c3dcb98c521268c390df8bc08eec2aa3d37c6238",
-    "lua": "0dc64193e8309b85ba780095b66ca78341e659b8fd7adb06783bad9873d2585f",
+    "lua": "1e23a32ae61324781f6fc0f45d99416e739b50980b9424f054d71b3f6fe5c2c5",
     "plans": "0444ebbeb8645b9d2f9a2f07088238e01511e45be233b32c9ad660f04dedf2cb",
     "notices": "6c05ad05580e48e3b3a9d3469939720cb8e0586b987253307e440b399cc9c8d6"
 }
+# Geometry for these full feeds lives in pinned GeoJSON collections. A true
+# marker in the display attributes joins one published shape by exact serial.
+INVENTORY = {'mlrs-row', 'mlrs-materials', 'mlrs-nonenergy', 'mlrs-lua'}
 SERVICES = {'mlrs-' + k: k for k in GEOMETRY}
 
 
@@ -53,8 +56,12 @@ def project(feature, old, source):
     serial = text(raw)
     status = text(p['CSE_DISP'])
     acres = p['RCRD_ACRS']
-    if not serial or serial != old['id'] or not status or status.lower() == 'closed':
-        raise ValueError('Unmatched or closed MLRS case')
+    inventory = source['id'] in INVENTORY
+    if not serial or serial != old['id'] or not status or (not inventory and status.lower() == 'closed'):
+        raise ValueError('Unexpected MLRS identity or disposition')
+    if inventory and (raw != serial or p['CSE_DISP'] != old['disp'] or old['status'] != old['disp']
+                      or text(p['BLM_PROD']) != old['product'] or text(p['CSE_TYPE_NR']) != old.get('typeCode', '')):
+        raise ValueError('Inventory key, product or disposition changed. Rebuild the coverage tables and index.')
     if acres is not None and (type(acres) not in (float, int) or not math.isfinite(acres) or acres < 0):
         raise ValueError('Invalid recorded acres')
     query = urllib.parse.urlencode({'where': "CSE_NR='" + raw.replace("'", "''") + "'",
@@ -62,7 +69,9 @@ def project(feature, old, source):
     url = source['url'] + '/query?' + query
     if url != old['url'] or bool(old['g']) != bool(feature['geometry']):
         raise ValueError('Case URL or polygon availability changed')
-    for ring in old['g'] or ():
+    if inventory and old['g'] is not True and not (old['g'] is None and old.get('location') == 'CHECK'):
+        raise ValueError('Invalid MLRS location marker')
+    for ring in (() if inventory else old['g'] or ()):
         if len(ring) < 4 or ring[0] != ring[-1] or not all(-180 <= x <= 180 and -90 <= y <= 90 for x, y in ring):
             raise ValueError('Invalid map polygon')
     row = dict(id=serial, name=text(p.get('CSE_NAME')) or text(p.get('BLM_PROD')) or serial,
@@ -73,6 +82,10 @@ def project(feature, old, source):
                         ('producing', text(p.get('PRDCNG'))), ('statusDate', date(p.get('CSE_DISP_DT')))]:
         if value:
             row[name] = value
+    if inventory:
+        row['disp'] = status
+        if row['g'] is None:
+            row['location'] = 'CHECK'
     return row
 
 
@@ -88,11 +101,14 @@ def verify(obs, source, view, stage):
     if len(original) != obs['count'] or len({r['id'] for r in original}) != len(original):
         raise ValueError('MLRS installed count or identity mismatch')
     records, geometry = [], hashlib.sha256()
+    required = (set(source['fields'].split(',')) if source.get('fields', '*') != '*' else
+                {'OBJECTID', 'CSE_NR', 'CSE_DISP', 'CSE_TYPE_NR', 'CSE_NAME', 'BLM_PROD', 'RCRD_ACRS',
+                 'CUST_NM_SEC', 'LEG_CSE_NR', 'CMMDTY', 'CSE_DISP_DT'})
     with path.open('rb') as handle:
         for line, old in zip(handle, original, strict=True):
             f = json.loads(line)
             p = f['properties']
-            if f['type'] != 'Feature' or not set(source['fields'].split(',')) <= p.keys():
+            if f['type'] != 'Feature' or not required <= p.keys():
                 raise ValueError('MLRS feature schema changed')
             geometry.update(_encode([p['OBJECTID'], p['CSE_NR'], f['geometry']]))
             records.append(project(f, old, source))

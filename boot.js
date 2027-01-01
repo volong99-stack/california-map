@@ -119,15 +119,13 @@ async function boot(){
  const initial=new Set(['areas','county','township',...layers()]);
  if(isOn('labels'))initial.add(grid());
  if($('fCounty').value)initial.add('well');
- // Let the small boundary layer paint before the two largest geometry
- // scripts compete for bandwidth and the main thread on a cold open.
+ // Keep the early boundary preview while selected layers load independently.
  const preview=isOn('county');
  const boundaries=obtain('county').then(()=>{
   if(preview&&!db[grid()]&&layers().every(k=>k==='county'||!db[k]))draw();
  });
  await Promise.all(Array.from(initial,k=>{
   if(k==='county')return boundaries;
-  if(preview&&(k==='surface'||k==='section'))return boundaries.then(()=>obtain(k));
   return obtain(k);
  }));
  setOptions('fTwp',[['','Select township…'],...Object.keys(towns).sort().map(k=>[k,k])]);restoreInputs();secs();restoreInputs();

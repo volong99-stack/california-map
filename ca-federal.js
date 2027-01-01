@@ -3,7 +3,7 @@
    The review controls never recompute a holding verdict. */
 (()=>{"use strict";
 const PAGE=40,MIN_CHARS=2,MAX_ZOOM=14;
-const NO_POLYGON="No polygon on file — nothing to zoom to";
+const NO_POLYGON="CHECK · No polygon on file — nothing to zoom to";
 const el=(tag,cls,text,parent)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=String(text);if(parent)parent.append(n);return n;};
 const fmtN=x=>Number(x).toLocaleString("en-US",{maximumFractionDigits:2});
 // Hyphens and whitespace are dropped from the query and from the stored value alike.
@@ -285,7 +285,7 @@ function mount(api){
   const rows=[...picked].filter(([key])=>api.active(byKey.get(key)?.feature)).map(([key,id])=>{
    const e=byKey.get(key);
    return {"Category":sources.get(id.slot).label,"Serial":id.nr,"Name / Lessee":e?.name,"Name (recorded)":e?.recorded||e?.name,
-    "Disposition / Status":e?.disp,"Acres":e?.acres};
+    "Disposition / Status":e?.disp,"Acres":e?.acres,"Location":e?.polygon?"Mapped":"CHECK"};
   });
   if(rows.length)api.download(rows,"California-my-leases-agreements.csv");
  };
@@ -361,7 +361,7 @@ window.NMLeasePick={mount};
  "use strict";
  const state={panel:null,current:null,highlight:null,idleRank:null};
  const prefs={read:k=>pref[k]||{},save(k,v){pref[k]=Object.assign({},pref[k],v);save();}};
- const keys=[...fed,...extra,"stateAgreements"], labels={stateAgreements:"State agreement",Lease:"Lease",CA:"Agreement · CA",Unit:"Agreement · unit",PA:"Participating area",row:"Right of way",materials:"Mineral materials",nonenergy:"Non-energy leasable",acquisitions:"Acquisition",lua:"LUA lease/permit/easement",claims:"Mining claim",geothermal:"Geothermal lease",plans:"Locatable plan",notices:"Locatable notice"};
+ const keys=[...blmKeys,"stateAgreements"], labels={leaseInventory:"Lease inventory",agreementInventory:"Agreement inventory",paInventory:"Participating area inventory",stateAgreements:"State agreement",Lease:"Lease",CA:"Agreement · CA",Unit:"Agreement · unit",PA:"Participating area",row:"Right of way",materials:"Mineral materials",nonenergy:"Non-energy leasable",acquisitions:"Acquisition",lua:"LUA lease/permit/easement",claims:"Mining claim",geothermal:"Geothermal lease",plans:"Locatable plan",notices:"Locatable notice"};
  const records=new WeakMap();
  let active=new Set(), wells=new Set(), booted=false;
  const caseOn=k=>keys.includes(k)&&isOn(k);

@@ -148,77 +148,65 @@ window.CAFreshSources=[
   "id": "mlrs-row",
   "label": "BLM MLRS · Rights of way",
   "layers": [
-   "Nonclosed California records"
+   "California · all dispositions, including records without polygons"
   ],
-  "vintage": "Map pull 2026-12-31",
+  "vintage": "Map pull 2027-01-01",
   "kind": "arcgis",
   "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_ROW/FeatureServer/0",
-  "where": "GEO_STATE='CA' AND CSE_DISP <> 'Closed'",
+  "where": "GEO_STATE='CA'",
   "format": "geojson",
-  "fields": "OBJECTID,CSE_NR,LEG_CSE_NR,CSE_NAME,CSE_TYPE_NR,BLM_PROD,CSE_DISP,RCRD_ACRS,SF_ID,CMMDTY,CSE_DISP_DT,CUST_NM_SEC",
-  "maxAllowableOffset": "0.00003",
-  "geometryPrecision": 6,
-  "retrieved": "2026-12-31T20:57:06.345364+00:00",
-  "sha256": "482855cd3541cb1390f7e4b1cde5cf10dc212ecf2aeaf673643bf28ca98f5446",
-  "idsSha256": "b8d4f8e3f19c089ef4a11cf707d4769aa8287660ae3f4e66fe2e1bd61bdab500",
-  "count": 9899
+  "retrieved": "2027-01-01T10:26:23.009187+00:00",
+  "sha256": "6baa676534528ea354149bced396ec143849b88db5916fa54b5c546640e769a6",
+  "idsSha256": "d8b02b2d787b54f6c60e01adf4969375763f39e125dabc24e6d7a63edafd7f64",
+  "count": 14704
  },
  {
   "id": "mlrs-geothermal",
   "label": "BLM MLRS · Geothermal leases",
   "layers": [
-   "Nonclosed California records"
+   "California · all dispositions, including records without polygons"
   ],
-  "vintage": "Map pull 2026-12-31",
+  "vintage": "Map pull 2027-01-01",
   "kind": "arcgis",
   "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Geothermal_Leases/FeatureServer/0",
-  "where": "GEO_STATE='CA' AND CSE_DISP <> 'Closed'",
+  "where": "GEO_STATE='CA'",
   "format": "geojson",
-  "fields": "OBJECTID,CSE_NR,LEG_CSE_NR,CSE_NAME,CSE_TYPE_NR,BLM_PROD,CSE_DISP,RCRD_ACRS,SF_ID,CMMDTY,EFF_DT,EXP_DT,PRDCNG",
-  "maxAllowableOffset": "0.00003",
-  "geometryPrecision": 6,
-  "retrieved": "2026-12-31T20:56:49.002584+00:00",
-  "sha256": "66497e8ed20bac94ac76545676dcba163f5095d8c83ce31a417712ff953c3893",
-  "idsSha256": "61647917c617e07d3adeb424fa375fba9312b34aa45e77fe0aa11aa3f67dfe85",
-  "count": 67
+  "retrieved": "2027-01-01T10:25:10.849598+00:00",
+  "sha256": "ff0d01f95d6ea06f93aa2bc2df677fe3f605b0e762b80d67862275a80723579c",
+  "idsSha256": "a18a9e20b4ca1ab255f0bd74b7c34e264e7882b3153124f1a931467270baddba",
+  "count": 1328
  },
  {
   "id": "mlrs-materials",
   "label": "BLM MLRS · Mineral materials",
   "layers": [
-   "Nonclosed California records"
+   "California · all dispositions, including records without polygons"
   ],
-  "vintage": "Map pull 2026-12-31",
+  "vintage": "Map pull 2027-01-01",
   "kind": "arcgis",
   "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Mineral_Materials/FeatureServer/0",
-  "where": "GEO_STATE='CA' AND CSE_DISP <> 'Closed'",
+  "where": "GEO_STATE='CA'",
   "format": "geojson",
-  "fields": "OBJECTID,CSE_NR,LEG_CSE_NR,CSE_NAME,CSE_TYPE_NR,BLM_PROD,CSE_DISP,RCRD_ACRS,SF_ID,CMMDTY,EFF_DT,EXP_DT,PRDCNG,CSE_DISP_DT,CUST_NM_SEC",
-  "maxAllowableOffset": "0.00003",
-  "geometryPrecision": 6,
-  "retrieved": "2026-12-31T20:56:48.960164+00:00",
-  "sha256": "304aab62cf213df773fa3e141e63617538fb383d6287917660d5473e169a0545",
-  "idsSha256": "c9f4a3951a85cc8352e9a8ea18acdb9b08f55c226afa7ac482608663aa8eee08",
-  "count": 237
+  "retrieved": "2027-01-01T10:26:12.337713+00:00",
+  "sha256": "121315f5945ee55aec4d0f86a2ce5d07e17594f8504141b7eca74984eb064ec1",
+  "idsSha256": "974d58ffabd3518c14488e6ff917a6a185833abe66588b5299a8b7e1c81f376f",
+  "count": 1757
  },
  {
   "id": "mlrs-nonenergy",
   "label": "BLM MLRS · Non-energy leasables",
   "layers": [
-   "Nonclosed California records"
+   "California · all dispositions, including records without polygons"
   ],
-  "vintage": "Map pull 2026-12-31",
+  "vintage": "Map pull 2027-01-01",
   "kind": "arcgis",
   "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Non_Energy_Leasables/FeatureServer/0",
-  "where": "GEO_STATE='CA' AND CSE_DISP <> 'Closed'",
+  "where": "GEO_STATE='CA'",
   "format": "geojson",
-  "fields": "OBJECTID,CSE_NR,LEG_CSE_NR,CSE_NAME,CSE_TYPE_NR,BLM_PROD,CSE_DISP,RCRD_ACRS,SF_ID,CMMDTY,EFF_DT,EXP_DT,PRDCNG,CSE_DISP_DT,CUST_NM_SEC",
-  "maxAllowableOffset": "0.00003",
-  "geometryPrecision": 6,
-  "retrieved": "2026-12-31T20:56:53.035974+00:00",
-  "sha256": "096a5a2738494b65e62fb2cb2f115091c9258308d86ecb83a04475429d67f354",
-  "idsSha256": "c20adc6453c62c93b7dc8210bfc1a04bd223abe2b4df31a99c9235b01040c2b3",
-  "count": 32
+  "retrieved": "2027-01-01T10:26:11.861030+00:00",
+  "sha256": "27f8a5c609a648923529fed94b67c0be3c3c732d93d7fd11db1d183084034cc6",
+  "idsSha256": "f8f404bd04eeabfc4e4a6c25be82e04f566684171165584ec5fc2487e38b283b",
+  "count": 204
  },
  {
   "id": "mlrs-acquisitions",
@@ -243,20 +231,17 @@ window.CAFreshSources=[
   "id": "mlrs-lua",
   "label": "BLM MLRS · Land authorizations",
   "layers": [
-   "Nonclosed California records"
+   "California · all dispositions, including records without polygons"
   ],
-  "vintage": "Map pull 2026-12-31",
+  "vintage": "Map pull 2027-01-01",
   "kind": "arcgis",
   "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_LUA_Leases_Permits_Esmts/FeatureServer/0",
-  "where": "GEO_STATE='CA' AND CSE_DISP <> 'Closed'",
+  "where": "GEO_STATE='CA'",
   "format": "geojson",
-  "fields": "OBJECTID,CSE_NR,LEG_CSE_NR,CSE_NAME,CSE_TYPE_NR,BLM_PROD,CSE_DISP,RCRD_ACRS,SF_ID,CMMDTY,CSE_DISP_DT,CUST_NM_SEC",
-  "maxAllowableOffset": "0.00003",
-  "geometryPrecision": 6,
-  "retrieved": "2026-12-31T20:56:58.920373+00:00",
-  "sha256": "462de36725b715ed9dbcb081bad166946f430e8dc39e01bafac8c53c917b82df",
-  "idsSha256": "d08c4dbd8c12809ca856235c20eec5f605d2c0336201a501ef5f806831ff1d0d",
-  "count": 649
+  "retrieved": "2027-01-01T10:25:18.109026+00:00",
+  "sha256": "d477218fdafea637a77e7f62b5fc21379225fc60e48e0de788b7f9e079437381",
+  "idsSha256": "686e5da7ab3d5264c52a3da479e70a2e245705e827fda5204f02bb26ec2ade6a",
+  "count": 10827
  },
  {
   "id": "mlrs-plans",
@@ -372,14 +357,14 @@ window.CAFreshSources=[
   "id": "mlrs-leases",
   "label": "BLM MLRS · Oil and gas leases",
   "layers": [
-   "Authorized case screen and source geometries"
+   "California · all dispositions, including records without polygons"
   ],
-  "vintage": "Map pull 2026-12-31",
+  "vintage": "Map pull 2027-01-01",
   "kind": "arcgis",
   "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0",
   "where": "GEO_STATE='CA'",
   "format": "geojson",
-  "retrieved": "2026-12-31T14:43:40.944877-06:00",
+  "retrieved": "2027-01-01T10:24:53.802968+00:00",
   "sha256": "80bc5c6e61bf6150682b4f9414292a2117f8ba2bebebb09b131fc43a1d36f68f",
   "idsSha256": "e568408bef21fbad18a5d389747a8b4f145a7ad336a73d51520fdcdef7d3be18",
   "count": 9075
@@ -388,14 +373,14 @@ window.CAFreshSources=[
   "id": "mlrs-agreements",
   "label": "BLM MLRS · Oil and gas agreements",
   "layers": [
-   "Authorized case screen and source geometries"
+   "California · all dispositions, including records without polygons"
   ],
-  "vintage": "Map pull 2026-12-31",
+  "vintage": "Map pull 2027-01-01",
   "kind": "arcgis",
   "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Agreements/FeatureServer/0",
   "where": "GEO_STATE='CA'",
   "format": "geojson",
-  "retrieved": "2026-12-31T14:43:29.414633-06:00",
+  "retrieved": "2027-01-01T10:26:20.770373+00:00",
   "sha256": "dca94089bd0fded7cdece0001e7b7774302097f35c12ae453b770e548507f8e3",
   "idsSha256": "e92b49fbc51adf85eb287edc759b8e0a5eeb837d310be1f0c0491b262360d77f",
   "count": 214
@@ -404,14 +389,14 @@ window.CAFreshSources=[
   "id": "mlrs-participating_areas",
   "label": "BLM MLRS · Participating areas",
   "layers": [
-   "Authorized case screen and source geometries"
+   "California · all dispositions, including records without polygons"
   ],
-  "vintage": "Map pull 2026-12-31",
+  "vintage": "Map pull 2027-01-01",
   "kind": "arcgis",
   "url": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Participating_Areas/FeatureServer/0",
   "where": "GEO_STATE='CA'",
   "format": "geojson",
-  "retrieved": "2026-12-31T14:43:29.622239-06:00",
+  "retrieved": "2027-01-01T10:26:02.289923+00:00",
   "sha256": "d3016ee68545b3dbcb95bf7c63e17d8e026639bb69fa1ac5861035ee6a50ef01",
   "idsSha256": "5232a6c2727269323d1aeaee843b3f12ba2949236d788b2d25a2ab461f7f0c35",
   "count": 18

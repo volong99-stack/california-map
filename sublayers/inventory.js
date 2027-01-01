@@ -58,19 +58,56 @@ window.NMSublayerInventory={
   "N": 196291
  },
  "leases": {
-  "Closed": 0,
-  "Authorized": 367,
-  "Pending": 0,
-  "Interim": 0
- },
- "agreements": {
-  "Authorized": 59,
-  "Closed": 0,
+  "Authorized": 368,
+  "Closed": 8702,
+  "Interim": 5,
   "Pending": 0
  },
+ "agreements": {
+  "Authorized": 89,
+  "Closed": 114,
+  "Interim": 0,
+  "Pending": 11
+ },
  "agkind": {
-  "Unit agreements": 29,
-  "Communitization agreements": 30,
-  "Other agreements": 0
+  "Unit agreements": 66,
+  "Communitization agreements": 59,
+  "Other agreements": 89
+ },
+ "participating": {
+  "Authorized": 16,
+  "Closed": 2,
+  "Interim": 0,
+  "Pending": 0
+ },
+ "rights-of-way": {
+  "Authorized": 8938,
+  "Closed": 4807,
+  "Interim": 360,
+  "Pending": 599
+ },
+ "mineral-materials": {
+  "Authorized": 142,
+  "Closed": 1519,
+  "Interim": 36,
+  "Pending": 60
+ },
+ "non-energy-leasables": {
+  "Authorized": 24,
+  "Closed": 172,
+  "Interim": 7,
+  "Pending": 1
+ },
+ "geothermal": {
+  "Authorized": 61,
+  "Closed": 1261,
+  "Interim": 6,
+  "Pending": 0
+ },
+ "lua-lpe": {
+  "Authorized": 331,
+  "Closed": 10178,
+  "Interim": 159,
+  "Pending": 159
  }
 };
