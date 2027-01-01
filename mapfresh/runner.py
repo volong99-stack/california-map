@@ -8,15 +8,14 @@ import os
 from pathlib import Path
 import re
 import secrets
-import zipfile
 import tempfile
 from urllib import request
-from urllib.error import URLError
 from urllib.parse import urlsplit
 
 import arcgis
 import pull_store
 import incremental
+import key_index
 import changes
 import state as california
 import facilities
@@ -66,8 +65,8 @@ def collect(source, stage):
     url = source['url']
     if urlsplit(url).scheme != 'https':
         raise ValueError('Expected an HTTPS source')
-    if kind != 'file':
-        raise NotImplementedError(source['reason'])
+    if kind != 'file' or not source['id'].startswith('wellstar-'):
+        raise NotImplementedError('No approved partition importer')
     receipt, headers = pull_store.transfer(request.Request(url, headers=HEADERS), 65)
     if urlsplit(receipt['finalUrl']).scheme != 'https' or receipt['code'] != 200:
         raise ValueError('Invalid agency transfer')
@@ -75,23 +74,11 @@ def collect(source, stage):
         raise arcgis.ArcUnavailable('Agency returned HTML instead of data')
     path = Path(tempfile.mkdtemp(dir=physical_stage(stage))) / 'download'
     os.link(pull_store.object_path(receipt), path)
-    count = None
-    if source['id'].startswith('wellstar-'):
-        with path.open('rb') as inp:
-            count = sum(b.count(b'\n') for b in iter(lambda: inp.read(1024**2), b'')) - 1
-            inp.seek(-1, 2)
-            if count <= 0 or inp.read() != b'\n':
-                raise ValueError('Incomplete agency table')
-    elif source['id'] in ('onrr-alwstate', 'onrr-saaname'):
-        with zipfile.ZipFile(path) as table:
-            count = len(re.findall(rb'<row[ >]', table.read('xl/worksheets/sheet1.xml'))) - 1
-    elif source['id'] == 'onrr-xref':
-        with path.open('rb') as inp:
-            count = sum(1 for _ in inp) - 1
-    else:
-        count = len(json.loads(path.read_bytes())['features'])
-    if not count or count < 0:
-        raise ValueError('Empty agency partition')
+    with path.open('rb') as inp:
+        count = sum(b.count(b'\n') for b in iter(lambda: inp.read(1024**2), b'')) - 1
+        inp.seek(-1, 2)
+        if count <= 0 or inp.read() != b'\n':
+            raise ValueError('Incomplete agency table')
     return dict(sha256=digest(path), bytes=path.stat().st_size, checked=now(), count=count,
                 modified=headers.get('Last-Modified'), etag=headers.get('ETag'), path=str(path))
 
@@ -106,15 +93,27 @@ def recorded(s, stage, run, mode, observe=collect):
         raise
     else:
         result.setdefault('requested', event.info['requested'])
-        receipt = event.finish('observed', result)
+        reason = result.get('flag')
+        receipt = event.finish('flagged' if reason else 'observed', result, reason)
         result['transferBytes'] = receipt['transferBytes']
         return result
     finally:
         pull_store.CURRENT.reset(token)
 
 
-def eligible(source):
-    return source['kind'] in ('arcgis', 'file') and not source['id'].endswith(('-pdf', '-html'))
+def strategy(source):
+    if source['id'] in incremental.PROBE:
+        return 'projection'
+    if source['kind'] == 'file' and source['id'].startswith('wellstar-'):
+        return 'partition'
+    if key_index.supports(source):
+        return 'index'
+    return 'unavailable'
+
+
+def unavailable(source):
+    limit = source.get('reason') or 'Whole-file reference with no verified change signal.'
+    return dict(flag='No record count/IDs query. ' + limit, checked=now())
 
 
 def cycle(root=PRIMARY, observe=None, progress=None, apply=True, entries=None, published=False, full=False):
@@ -137,7 +136,7 @@ def cycle(root=PRIMARY, observe=None, progress=None, apply=True, entries=None, p
         run = result['run']
         audit = physical_stage(spool / 'pulls' / 'events' / run)
         pull_store.write(audit / 'started.json', result)
-        rows, observed, changed, failures = result['rows'], {}, set(), []
+        rows, observed, changed = result['rows'], {}, set()
 
         def publish():
             if progress:
@@ -146,25 +145,40 @@ def cycle(root=PRIMARY, observe=None, progress=None, apply=True, entries=None, p
         def record(k, status, reason, counts=None):
             o = observed.get(k, {})
             evidence = {key: o[key] for key in ('sha256', 'idsSha256', 'fullReads', 'count',
-                                                'bytes', 'modified', 'transferBytes', 'scope', 'validatorOnly') if o.get(key) is not None}
-            rows[k] = dict(status=status, reason=reason, checked=o.get('checked') or now(),
-                           requested=o.get('requested'), signal=evidence, counts=counts or {})
+                        'bytes', 'modified', 'transferBytes', 'scope', 'validatorOnly') if o.get(key) is not None}
+            pin = pins.get(k, sources[k]) if status == 'UPDATED' else view.meta['pins'].get(k, sources[k])
+            row = dict(status=status, flagged=status == 'FLAGGED', reason=reason,
+                       vintage=pin.get('vintage') or pin.get('retrieved'), checked=o.get('checked') or now(),
+                       requested=o.get('requested'), strategy=strategy(sources[k]), signal=evidence,
+                       counts=counts or dict(added=0, backfills=0, corrections=0))
+            if o.get('index'):
+                row['index'] = o['index']
+            rows[k] = row
 
         def request_source(s):
-            requested = now()
             k = s['id']
+            method = strategy(s)
+
             def acquire(source, dest):
+                if method == 'unavailable':
+                    return unavailable(source)
+                if method == 'index':
+                    return key_index.check(source, dest, view, full)
+                if observe:
+                    return observe(source, dest)
                 if full:
                     return collect(source, dest)
-                if k in incremental.PROBE:
+                if method == 'projection':
                     return incremental.spatial(source, dest, view)
                 return incremental.partition(source, dest, pins.get(k, source), collect, HEADERS)
-            o = recorded(s, stage, run, ('replay-' if observe else '') + result['mode'], observe or acquire)
+
+            o = recorded(s, stage, run, ('replay-' if observe else '') + result['mode'], acquire)
+            if o.get('flag'):
+                return o
             if o.get('validatorOnly'):
                 if o.get('etag') != pins.get(k, s).get('etag') or o['sha256'] != pins.get(k, s)['sha256']:
                     raise ValueError('Unverified partition baseline')
                 return o
-            o.setdefault('requested', requested)
             path = changes.staged(o, stage)
             if s['kind'] == 'arcgis':
                 changes.staged(o, stage, 'idPath', 'idsSha256')
@@ -177,16 +191,11 @@ def cycle(root=PRIMARY, observe=None, progress=None, apply=True, entries=None, p
         publish()
         view.check()
         with (futures.ThreadPoolExecutor(max_workers=2) as spatial,
+              futures.ThreadPoolExecutor(max_workers=2) as indexes,
               futures.ThreadPoolExecutor(max_workers=3) as files):
             jobs = {}
             for k, s in sources.items():
-                if not eligible(s):
-                    record(k, 'UNVERIFIABLE', s.get('reason') or 'Document excluded from direct data pulls.')
-                    continue
-                if not full and k not in incremental.PROBE and not k.startswith('wellstar-'):
-                    record(k, 'UNVERIFIABLE', 'No reliable edit cursor. Covered by full reconciliation only.')
-                    continue
-                pool = spatial if s['kind'] == 'arcgis' else files
+                pool = {'projection': spatial, 'index': indexes}.get(strategy(s), files)
                 jobs[pool.submit(request_source, s)] = k
             for task in futures.as_completed(jobs):
                 k = jobs[task]
@@ -195,58 +204,98 @@ def cycle(root=PRIMARY, observe=None, progress=None, apply=True, entries=None, p
                     obs = observed[k] = task.result()
                     prior = pins.get(k, s)
                     checks = ('sha256', 'idsSha256', 'count') if s['kind'] == 'arcgis' else ('sha256',)
-                    if obs.get('limited') and obs.get('noDelta'):
-                        record(k, 'UNVERIFIABLE', 'No additions or corrections in the projected fields. '
-                               'Other fields require full reconciliation.', {'projected rows': obs['count']})
+                    if obs.get('flag'):
+                        record(k, 'FLAGGED', obs['flag'])
+                    elif obs.get('limited') and obs.get('noDelta'):
+                        record(k, 'FLAGGED', 'No additions or corrections in projected fields. '
+                               'Other fields require full reconciliation.')
                     elif obs.get('validatorOnly'):
-                        record(k, 'FRESH', 'Strong agency ETag and byte length match the verified partition.')
+                        record(k, 'FLAGGED', 'No change. Strong ETag and length match the stored partition.')
                     elif not obs.get('limited') and all(prior.get(field) == obs[field] for field in checks):
-                        record(k, 'FRESH', 'Verified full source projection.' if s['kind'] == 'arcgis'
-                               else 'SHA-256 matches the pinned agency table.')
-                    elif k in facilities.SERVICES or k in california.SERVICES or k.startswith('wellstar-'):
+                        record(k, 'FLAGGED', 'No change. The verified source matches the stored revision.')
+                    elif k in facilities.SERVICES or k in california.SERVICES or strategy(s) == 'partition':
                         changed.add(k)
                         record(k, 'Checking', 'Validating the merged edition.')
                     else:
-                        record(k, 'STALE', 'Changed evidence. Retained the reviewed reference layer.')
+                        record(k, 'FLAGGED', 'Reviewed reference layer retained.')
                 except Exception as error:
-                    failures.append(k)
-                    record(k, 'UNVERIFIABLE', short(error))
-                publish()
+                    receipt = audit / k / 'receipt.json'
+                    if receipt.exists():
+                        failed = json.loads(receipt.read_bytes())
+                        observed[k] = {name: failed[name] for name in
+                                       ('requested', 'transferBytes', 'index') if name in failed}
+                    record(k, 'FLAGGED', 'Pull failed. ' + short(error))
+                if strategy(s) != 'unavailable':
+                    publish()
 
+        def merge(group):
+            # Rebuild from the installed edition, never from a rejected attempt.
+            batch = changes.Batch(view, stage)
+            if group.intersection(facilities.SERVICES):
+                facilities.verify({k: observed[k] for k in group}, sources, batch)
+            if group.difference(facilities.SERVICES):
+                california.verify(observed, sources, batch, group)
+            if batch.revisions.keys() != group:
+                raise ValueError('Missing source comparison')
+            return batch
+
+        def validated(group):
+            try:
+                return merge(group)
+            except Exception:
+                if len(group) == 1:
+                    raise
+            # Isolate a bad input without blocking valid, independent changes.
+            # Any cross-source conflict must still fail the combined rebuild.
+            for k in sorted(group):
+                try:
+                    merge({k})
+                except Exception as error:
+                    group.remove(k)
+                    record(k, 'FLAGGED', 'Validation failed. ' + short(error))
+            return merge(group)
+
+        outputs = {}
         try:
-            if failures or set(rows) != set(sources):
-                raise ValueError('Incomplete agency pass: ' + ', '.join(sorted(failures)))
-            outputs = {}
+            if set(rows) != set(sources):
+                raise ValueError('Missing source outcome')
             if changed:
                 if not apply:
                     raise ValueError('Observation only')
-                batch = changes.Batch(view, stage)
-                if changed.intersection(facilities.SERVICES):
-                    facilities.verify(observed, sources, batch)
-                if changed.difference(facilities.SERVICES):
-                    california.verify(observed, sources, batch, changed)
-                # Object IDs, ordering and omissions are audit events only.
+                batch = validated(changed)
                 counts = {k: changes.counts(v) for k, v in batch.revisions.items()}
                 pull_store.write(audit / 'comparison.json', batch.revisions)
                 meaningful = {k for k, n in counts.items() if n['added'] or n['backfills'] or n['corrections']}
                 if meaningful:
+                    if meaningful != changed:
+                        batch = merge(meaningful)
                     batch.finish()
                     outputs = batch.outputs
                 for k in sorted(changed):
                     obs = observed[k]
                     if k not in meaningful:
-                        record(k, 'UNVERIFIABLE', 'No substantive record change. Locator moves and omissions '
+                        record(k, 'FLAGGED', 'No substantive change. Locator moves and omissions '
                                'retained in the private pull history.', counts[k])
                         continue
-                    pins[k] = {f: obs[f] for f in ('sha256', 'count', 'idsSha256', 'bytes', 'etag', 'limited') if obs.get(f) is not None}
+                    pins[k] = {f: obs[f] for f in ('sha256', 'count', 'idsSha256', 'bytes', 'etag', 'limited')
+                               if obs.get(f) is not None}
                     pins[k].update(retrieved=obs['checked'], vintage=obs.get('modified') or
                                    'Verified revision ' + obs['sha256'][:12])
-                    record(k, 'UPDATED', ('Changed keys verified. Other fields require full reconciliation.'
+                    record(k, 'UPDATED', ('Selected keys verified. Other records were not reverified.'
                            if obs.get('limited') else 'Validated union and dependent layers rebuilt.'), counts[k])
-            view.commit(outputs, pins, stage, result, published)
         except Exception as error:
             for k in changed:
-                record(k, 'STALE', 'No changes applied. ' + short(error))
+                record(k, 'FLAGGED', 'No changes applied. ' + short(error))
+            result['commitError'] = short(error)
+            outputs, pins = {}, view.meta['pins']
+        try:
+            if apply:
+                view.commit(outputs, pins, stage, result, published)
+            else:
+                result.update(complete=True, completed=now(), edition=view.meta)
+        except Exception as error:
+            for k in changed:
+                record(k, 'FLAGGED', 'No changes applied. ' + short(error))
             result.update(complete=True, completed=now(), active=view.meta['id'],
                           edition=view.meta, commitError=short(error))
         pull_store.write(audit / 'outcome.json', result)

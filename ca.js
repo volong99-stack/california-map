@@ -143,10 +143,44 @@ function bounds(r){
  for(const ring of r.g)for(const a of ring){if(a[0]<x0)x0=a[0];if(a[0]>x1)x1=a[0];if(a[1]<y0)y0=a[1];if(a[1]>y1)y1=a[1]}
  r.box=[x0,y0,x1,y1];
 }
+// Read status through the active receipt, including on points loaded before a
+// background check finished. Keep it out of agency fields, searches and CSVs.
+const pointSource={well:'calgem-wells',permits:'calgem-permits',field:'calgem-fields',
+ county:'geo-counties',surface:'geo-sma',Lease:'mlrs-leases',leaseInventory:'mlrs-leases',
+ CA:'mlrs-agreements',Unit:'mlrs-agreements',agreementInventory:'mlrs-agreements',
+ PA:'mlrs-participating_areas',paInventory:'mlrs-participating_areas'};
+const facilitySource={Tank:'calgem-tanks','Pit/Sump':'calgem-pits',Setting:'calgem-settings'};
+function sourceId(r){
+ if(r.local)return null;
+ if(r.layer==='facilities')return facilitySource[r.Kind];
+ if(r.layer==='section'||r.layer==='township')
+  return (r.source?.startsWith('CalGEM PLSS')?'calgem-reporting-':'geo-')+r.layer;
+ return pointSource[r.layer]||(extra.includes(r.layer)?'mlrs-'+r.layer:null);
+}
+const sourceDescriptor={get(){
+ const id=sourceId(this);
+ const row=window.CAFreshness?.source(id);
+ if(row)return row;
+ // Compiled registers and summaries have no one-to-one source key.
+ const fallback={id,status:'FLAGGED',flagged:true,reason:'Source status unavailable.'};
+ if(this.layer==='stateAgreements'){
+  const inputs=Array.isArray(window.CAFreshSources)?window.CAFreshSources.filter(s=>s.layers.includes('State agreements')):[];
+  const vintages=new Set(inputs.map(s=>s.vintage));
+  if(vintages.size===1)fallback.vintage=inputs[0].vintage;
+  fallback.reason='Compiled register with no single change signal. See individual CSLC documents and layers in Data freshness.';
+ }
+ if(this.layer==='reported'){
+  fallback.reason='Calculated total across multiple WellSTAR files. See each annual source in Data freshness.';
+  fallback.vintage='No separate verification date for this total.';
+ }
+ return fallback;
+}};
+function bindSource(r){Object.defineProperty(r,'sourceUpdate',sourceDescriptor)}
 function put(k,arr){
  const copies=new Map();
  if(k==='township')for(const r of arr)copies.set(r.name,(copies.get(r.name)||0)+1);
  for(const r of arr){r.layer=k;bounds(r);
+  bindSource(r);
   if(fed.includes(k)){caseMap.set(r.id,r);for(let api of r.apis){if(!credited.has(api))credited.set(api,[]);credited.get(api).push(r.id)}}
   if(k==='permits'){const a=r.API8;if(!permitsByAPI.has(a))permitsByAPI.set(a,[]);permitsByAPI.get(a).push(r)}
   if(k==='township')towns[r.name]=r;
@@ -210,6 +244,7 @@ async function obtain(k){
      if(idleRole(r))r.injectionRoleAug2026=idleRole(r);
      r.producerIdle=r.idle&&['Oil & Gas','Gas','Dry Gas','Liquefied Gas'].includes(r.type);
      r.geometrySource='WellSTAR surface only · CHECK · no surveyed, actual or proposed endpoint supplied';
+     bindSource(r);
      rows.push(r);apiMap.set(r.id,r);
     }
     batch=null;

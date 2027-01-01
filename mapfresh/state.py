@@ -175,7 +175,11 @@ def verify(observations, sources, batch, changed):
                         row['id'] = oid + '-' + str(n)
                     used.add(row['id'])
                 yield row
-        rows = union(before, fields(), business, revision('calgem-fields'), ())
+        log = revision('calgem-fields')
+        rows = union(before, fields(), business, log, ())
+        if observations['calgem-fields'].get('limited'):
+            # The detail read intentionally excludes every key already present.
+            log['absent'] = []
         batch.layer('field', rows)
         batch.rebuilt['fields'] = len(rows)
 

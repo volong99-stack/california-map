@@ -186,13 +186,12 @@ class View:
         folder = self.root / 'mapfresh' / 'versions' / edition
         if outputs and folder.exists():
             raise ValueError('Edition collision')
-        previous = public_file('mapfresh/status.json').read_bytes() if hosted else None
+        previous = public_file('mapfresh/status.json').read_bytes()
         wrote_status = False
         try:
             meta = self.prepare(outputs, pins, stage, edition)
             receipt.update(active=edition, complete=True, completed=now(), edition=meta)
-            if not outputs:
-                return
+            # A no-op changes the last-run flags, never the data edition or its pins.
             content = bind(self.body, self.meta, meta)
             for rel in sorted(EAGER & outputs.keys()):
                 src = self.meta['routes'].get(rel, rel)
@@ -207,9 +206,8 @@ class View:
             content = before + SNAPSHOT + saved + END + rest.split(END, 1)[1]
             if self.index.read_bytes() != self.body.encode('utf8'):
                 raise ValueError('Concurrent edition change')
-            if hosted:
-                atomic(public_file('mapfresh/status.json'), saved.encode())
-                wrote_status = True
+            atomic(public_file('mapfresh/status.json'), saved.encode())
+            wrote_status = True
             atomic(self.index, content.encode('utf8'))
         except BaseException:
             if wrote_status:

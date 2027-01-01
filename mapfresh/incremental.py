@@ -87,7 +87,7 @@ def partition(source, stage, pin, collect, headers):
     response, hdr = pull_store.transfer(req, 45)
     tag = hdr.get('ETag')
     if response['code'] != 200 or response['finalUrl'] != source['url'] or not tag or tag.startswith('W/'):
-        raise ValueError('No strong agency partition validator. Full reconciliation required.')
+        raise ValueError('No strong agency partition validator and no count/IDs query for this file.')
     if tag == pin.get('etag') and int(hdr.get('Content-Length', '-1')) == pin.get('bytes'):
         return dict(sha256=pin['sha256'], etag=tag, bytes=pin['bytes'], checked=now(),
                     modified=hdr.get('Last-Modified'), count=pin.get('count'), validatorOnly=True, noDelta=True)

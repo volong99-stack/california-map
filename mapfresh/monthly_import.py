@@ -8,6 +8,7 @@ import json
 import math
 from pathlib import Path
 import re
+import tempfile
 import zlib
 
 from changes import merge, staged, unpack
@@ -63,6 +64,7 @@ def partition(batch, ix, source, obs, log):
     kind = int('Injection' in name)
     year = name[:4]
     header = ix['headers'][kind]
+    work = Path(tempfile.mkdtemp(dir=batch.stage))
     files = {}
     months = set()
     try:
@@ -86,7 +88,7 @@ def partition(batch, ix, source, obs, log):
                 months.add(row[6][:7])
                 shard = int(row[1][7:10]) % 256
                 if shard not in files:
-                    files[shard] = (batch.stage / (source['id'] + '-' + str(shard))).open('xb')
+                    files[shard] = (work / str(shard)).open('xb')
                 files[shard].write(line)
             if not count or count != obs['count']:
                 raise ValueError('Unreconciled partition count')

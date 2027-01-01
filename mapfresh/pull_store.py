@@ -118,21 +118,44 @@ def object_path(row):
     sha = row['sha256']
     return CURRENT.get().store / 'objects' / sha[:2] / sha
 
+
 def history(spool):
     """Read the append-only receipts, including interrupted and rejected passes."""
     base = spool / 'pulls' / 'events'
+    last_outcome = report = None
     for path in sorted(base.glob('*/*/requested.json')):
         folder = path.parent
         receipt = folder / 'receipt.json'
         row = json.loads((receipt if receipt.exists() else path).read_bytes())
         row.setdefault('status', 'interrupted or in progress')
         row['event'] = str(folder)
-        outcome = folder.parent / 'outcome.json'
-        if outcome.exists():
-            report = json.loads(outcome.read_bytes())
+        if (folder / 'index.json').exists():
+            row['indexPath'] = str(folder / 'index.json')
+        # An interrupted listing may be completed from the same run's retained
+        # HTTP pages. Its verified outcome is appended, never edited in place.
+        outcome = folder.parent / 'verified-outcome.json'
+        if not outcome.exists():
+            outcome = folder.parent / 'outcome.json'
+        if outcome != last_outcome:
+            last_outcome = outcome
+            report = json.loads(outcome.read_bytes()) if outcome.exists() else None
+            if report and outcome.name == 'verified-outcome.json' and (
+                    report.get('initialOutcomeSha256') != checksum(folder.parent / 'outcome.json')):
+                raise ValueError('Initial pull outcome failed readback')
+        if report:
             row['commitError'] = report.get('commitError')
             row['result'] = report['rows'].get(row['source'])
         supplemental = folder / 'verification.json'
         if supplemental.exists():
             row['verification'] = json.loads(supplemental.read_bytes())
+            if row['verification'].get('completedIndex'):
+                if row['verification'].get('initialReceiptSha256') != checksum(receipt):
+                    raise ValueError('Initial source receipt failed readback')
+                row['initialReceipt'] = str(receipt)
+                row.update(row['verification']['completedIndex'])
+        # Keep the acquisition status separate from the committed map decision.
+        result = row.get('result') or {}
+        if 'flagged' in result:
+            row.update(acquisitionStatus=row['status'], status=result['status'],
+                       flagged=result['flagged'], reason=result['reason'])
         yield row

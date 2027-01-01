@@ -10,14 +10,14 @@
   }
   const file = location.protocol === "file:";
   const local = file && !!window.CAFreshLocal;
-  let activeVersion = version;
+  const registry = new Map(all.map(s => [s.id, s]));
   const el = (tag, text, cls) => {
     const node = document.createElement(tag);
     if (text != null) node.textContent = text;
     if (cls) node.className = cls;
     return node;
   };
-  const fmt = text => text && text.includes("T") && !isNaN(Date.parse(text))
+  const fmt = text => typeof text !== "string" ? "Not recorded" : text.includes("T") && !isNaN(Date.parse(text))
     ? new Date(text).toISOString().replace("T", " ").slice(0, 19) + " UTC" : text || "Not recorded";
   const bar = el("button", null, "mf-open");
   bar.id = "caFreshness";
@@ -34,50 +34,45 @@
   box.innerHTML = '<header><div><h2 id="mf-title">Data freshness</h2><p id="mf-summary"></p></div><button type="button" id="mf-close">Close</button></header>' +
     '<div id="mf-alert" role="status"></div><div id="mf-tools"><input type="search" placeholder="Find a source or layer" aria-label="Find a source or layer"><select aria-label="Filter by status"></select><span></span></div>' +
     '<div id="mf-scroll"><table><thead><tr><th>Source and layer</th><th>Installed data</th><th>Checked</th><th>Result</th></tr></thead><tbody></tbody></table></div>' +
-    '<footer>Only complete verified updates are applied. Reload to check again. Times are in UTC.</footer>';
+    '<footer>Flagged sources did not update. A count or key comparison cannot verify record contents. Times are in UTC.</footer>';
   document.body.appendChild(box);
   const q = selector => box.querySelector(selector);
-  const choices = ["All statuses", "FRESH", "UPDATED", "STALE", "UNAVAILABLE", "UNVERIFIABLE", "Checking"];
+  const choices = ["All statuses", "UPDATED", "FLAGGED", "Checking"];
   choices.forEach(label => q("select").add(new Option(label, label)));
   bar.onclick = () => { box.showModal(); render(); };
   q("#mf-close").onclick = () => box.close();
   q("input").oninput = q("select").onchange = () => { q("#mf-scroll").scrollTop = 0; render(); };
-  let feed = {}, banner = "", failed = false;
+  let feed = {}, banner = "", failed = false, checking = false;
   function rowFor(s) {
     const row = feed.rows?.[s.id];
-    if (s.kind === "manual" || s.kind === "catalog")
-      return {status:"UNVERIFIABLE", reason:s.reason, checked:null};
-    if (row?.status === "UPDATED" && !feed.complete) return {status:"Checking", reason:"Waiting for final version verification."};
-    if (row && choices.slice(1, 6).includes(row.status) && Number.isFinite(Date.parse(row.checked))) {
-      if (row.status === "FRESH" || row.status === "UPDATED") {
-        const age = Date.now() - Date.parse(row.checked);
-        if (age < -300000 || age > 86400000 || !/^[a-f0-9]{64}$/.test(row.signal?.sha256))
-          return {status:"UNVERIFIABLE", reason:"No recent verified source digest for this edition."};
-        const pin = activeVersion.pins[s.id] || s;
-        const matches = pin.sha256 === row.signal.sha256;
-        const verifiedSpatial = s.kind !== "arcgis" || (row.signal.fullReads === 2 &&
-          row.signal.idsSha256 === pin.idsSha256 && row.signal.count === pin.count);
-        const verifiedEdition = row.status === "FRESH" ? matches :
-          (feed.base !== feed.active && feed.active === activeVersion.id && matches);
-        if (!verifiedSpatial || !verifiedEdition || !["arcgis", "file"].includes(s.kind))
-          return {status:"UNVERIFIABLE", reason:"The runner evidence does not match this installed edition."};
-      }
-      return row;
-    }
-    if (failed || feed.complete) return {status:local ? "UNAVAILABLE" : "UNVERIFIABLE", reason:banner || "No current check result."};
-    return {status:"Checking", reason:"Using the installed version."};
+    if (failed) return {status:"FLAGGED", reason:banner};
+    if (!row || !feed.complete) return {status:"Checking", reason:"Waiting for a completed check."};
+    if (row.status === "UPDATED" && feed.active !== version.id)
+      return {...row, status:"FLAGGED", reason:"Source updated in a newer edition. Reload to see it."};
+    if (!recent(row.checked))
+      return {...row, status:"FLAGGED", reason:"Saved check expired. Last run " + row.status + " · " + row.reason};
+    return row;
   }
+  // The status table and both point details read the same verified receipt.
+  // A count, a check time or a changed source never advances a record's vintage.
+  window.CAFreshness = Object.freeze({source(id) {
+    const s = registry.get(id);
+    if (!s) return null;
+    const row = rowFor(s), pin = version.pins[id] || s;
+    return {id, label:s.label, status:row.status, flagged:row.status==="FLAGGED", reason:row.reason, checked:row.checked,
+      vintage:pin.vintage || pin.retrieved, retrieved:pin.retrieved, checking};
+  }});
   function render() {
     const list = all.map(s => [s, rowFor(s)]);
     const counts = {};
     for (const [, r] of list) counts[r.status] = 1 + (counts[r.status] || 0);
-    const warning = counts.UNVERIFIABLE ? "Warning · " + counts.UNVERIFIABLE + " sources cannot be verified" : "";
-    const hint = [counts.STALE && counts.STALE + " stale", counts.UNAVAILABLE && counts.UNAVAILABLE + " unavailable",
+    const warning = counts.FLAGGED ? counts.FLAGGED + " sources flagged as not updated" : "";
+    const hint = [counts.FLAGGED && counts.FLAGGED + " flagged",
       counts.UPDATED && counts.UPDATED + " updated", counts.Checking && counts.Checking + " checking"].filter(Boolean).join(" · ");
     barTitle.textContent = "Data freshness" + (hint ? " · " + hint : " · " + list.length + " sources");
-    barDetail.textContent = failed ? banner : file && !local ? "Saved check only · For live checks use Open California Map.pyw" :
-      warning || banner || "View check times and installed versions";
-    bar.classList.toggle("mf-warn", !!(warning || counts.STALE || counts.UNAVAILABLE));
+    barDetail.textContent = banner || warning || "View check times and installed versions";
+    bar.classList.toggle("mf-warn", !!warning);
+    document.dispatchEvent(new Event("california:source-status"));
     if (!box.open) return;
     q("#mf-summary").textContent = (local ? "Local helper" : file ? "Bundled check" : "Published checks") + " · " +
       choices.slice(1).filter(k => counts[k]).map(k => counts[k] + " " + k.toLowerCase()).join(" · ");
@@ -93,7 +88,7 @@
       const tr = el("tr"), source = el("td"), installed = el("td"), result = el("td");
       tr.dataset.source = s.id;
       source.append(el("strong", s.label), el("small", s.layers.join(" · ")));
-      const pin = activeVersion.pins[s.id] || {};
+      const pin = version.pins[s.id] || {};
       const vintage = pin.vintage || s.vintage || "Vintage unknown";
       if (!vintage.startsWith("Retrieved ") || !s.retrieved) installed.append(el("span", vintage));
       if (s.period && !vintage.includes(s.period)) installed.append(el("small", "Period · " + s.period));
@@ -102,11 +97,21 @@
       if (r.requested) stamp.append(el("small", "Requested · " + fmt(r.requested)));
       if (r.signal?.modified && !/^\d{14}/.test(r.signal.modified)) stamp.append(el("small", "Source modified · " + r.signal.modified));
       result.append(el("b", r.status, "mf-badge mf-" + r.status), el("small", r.reason || ""));
+      if (r.index) {
+        const index = r.index;
+        const number = n => Number.isSafeInteger(n) ? n.toLocaleString() : "unknown";
+        const detail = el("details");
+        detail.append(el("summary", "Key comparison"),
+          el("small", "Source rows · " + number(index.count) + " · Installed · " + number(index.installedCount)),
+          el("small", "Missing here · " + number(index.missing) + " · Retained here only · " + number(index.retained)));
+        if (index.sha256) detail.append(el("small", "Index SHA-256 " + index.sha256));
+        result.append(detail);
+      }
       if (r.signal?.sha256) {
         const detail = el("details");
         detail.append(el("summary", "Revision evidence"), el("small", "Source SHA-256 " + r.signal.sha256));
         if (r.signal.idsSha256) detail.append(el("small", "Ordered IDs " + r.signal.idsSha256));
-        if (r.signal.scope) detail.append(el("small", "Compared · "+r.signal.scope.fields+
+        if (r.signal.scope?.fields && Number.isSafeInteger(r.signal.scope.count)) detail.append(el("small", "Compared · "+r.signal.scope.fields+
           (r.signal.scope.geometry?" and geometry":"")+" · "+r.signal.scope.count.toLocaleString()+" rows"));
         if (r.signal.transferBytes!=null) detail.append(el("small", "Response bodies · "+r.signal.transferBytes.toLocaleString()+" bytes"));
         if (r.signal.count) detail.append(el("small", r.signal.count.toLocaleString() + " source records"));
@@ -142,7 +147,7 @@
     const {edition, rows}=data;
     requireCheck(data.complete===true && edition?.schema===1 && edition.id===data.active &&
       edition.installedSha256===version.installedSha256 && sameKeys(rows,all.map(s=>s.id)) &&
-      recent(data.completed), "Missing, expired or inconsistent check.");
+      Date.parse(data.completed)<=Date.now()+300000, "Missing or inconsistent check.");
     if(active) {
       requireCheck(data.active===version.id, "A different edition is available. Reload the map.");
       for(const group of ["routes","hashes","pins"]) {
@@ -153,22 +158,24 @@
     }
     for(const s of all) {
       const row=rows[s.id], sig=row?.signal, pin=edition.pins[s.id] || s;
-      requireCheck(row && choices.slice(1,6).includes(row.status) && typeof row.reason==="string");
-      if(!["FRESH","UPDATED"].includes(row.status))continue;
-      requireCheck(recent(row.checked) && Date.parse(row.checked)<=Date.parse(data.completed) &&
+      requireCheck(row && ["FLAGGED","UPDATED"].includes(row.status) && typeof row.reason==="string" &&
+        row.reason.trim() && typeof row.checked==="string" && Date.parse(row.checked)<=Date.parse(data.completed) &&
+        (row.flagged==null || row.flagged===(row.status==="FLAGGED")));
+      if(row.status==="FLAGGED")continue;
+      requireCheck(data.base!==data.active && pin.retrieved===row.checked &&
+        ["added","backfills","corrections"].some(k=>Number.isSafeInteger(row.counts?.[k]) && row.counts[k]>0) &&
         digest(sig?.sha256) && sig.sha256===pin.sha256 &&
         (s.kind==="file" ? Number.isSafeInteger(sig.bytes) && sig.bytes>0 :
          s.kind==="arcgis" && sig.fullReads===2 && sig.count===pin.count &&
          sig.count>0 && digest(sig.idsSha256) && sig.idsSha256===pin.idsSha256));
-      if(row.status==="UPDATED")requireCheck(data.base!==data.active && pin.retrieved===row.checked);
     }
   }
   function published(data) {
     requireCheck(data.schema===2);
     verifyReceipt(data,true);
     feed=data;
-    banner=(file?"Bundled runner check · ":"Published runner check · ")+fmt(data.completed)+
-      (file?". Saved result only. Use Open California Map.pyw for automatic Windows checks.":"");
+    banner=(recent(data.completed)?"":"Expired · ")+(file?"Saved check · ":"Published check · ")+fmt(data.completed)+
+      (file && !local?". Use Open California Map.pyw for live checks.":"");
     render();
   }
   let sessionData=false;
@@ -179,6 +186,8 @@
     if(data.complete) {
       requireCheck(data.verified===true);
       verifyReceipt(data,data.active===version.id);
+      checking=false;
+      banner="Local check · "+fmt(data.completed);
       if(data.commitError)banner="No changes applied. "+data.commitError;
       if(data.active!==version.id) {
         banner="Verified edition ready. Reload to open it.";
@@ -189,8 +198,14 @@
           return;
         }
       }
+      feed=data;
+    } else {
+      // Until readback succeeds, leave the previous completed outcome in
+      // each point and identify it as such while the new run progresses.
+      checking=true;
+      banner="Checking sources · "+Object.keys(data.rows).length+" of "+all.length+
+        (feed.complete?". Showing the last completed run.":"");
     }
-    feed=data;
     render();
   }
   async function check() {
@@ -202,6 +217,8 @@
         published(data);
         return;
       }
+      try { published(JSON.parse(document.getElementById("ca-snapshot").textContent)); }
+      catch { /* A verified helper response can still supply a complete receipt. */ }
       const config = window.CAFreshLocal;
       if (!config || !/^[a-f0-9]{64}$/.test(config.key) || !Number.isInteger(config.port))
         throw Error("Checks have not been configured for this copy.");
@@ -229,6 +246,7 @@
       }
     } catch (err) {
       feed = {};
+      checking = false;
       failed = true;
       banner = local ? "Local check unavailable. Open the map with Open California Map.pyw. " + err.message :
         "Check unavailable. " + err.message;

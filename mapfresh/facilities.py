@@ -100,9 +100,9 @@ def verify(observations, sources, batch):
     original = unpack(batch.view / 'data/facilities.js', 'facilities')
     rows = []
     for key, definition in SERVICES.items():
-        obs = observations[key]
+        obs = observations.get(key)
         before = [r for r in original if r['Kind'] == definition[0]]
-        if obs.get('noDelta'):
+        if not obs or obs.get('noDelta'):
             rows.extend(before)
             continue
         current = [convert(f, definition) for f in features(obs, batch.stage)]

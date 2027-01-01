@@ -120,14 +120,14 @@ def _filters(source):
     return args
 
 
-def _census(query, filters, oid):
+def _census(query, filters, oid, *, allow_empty=False):
     if isinstance(filters, list):
-        return sorted({i for one in filters for i in _census(query, one, oid)})
+        return sorted({i for one in filters for i in _census(query, one, oid, allow_empty=allow_empty)})
     # ArcGIS returnIdsOnly has no feature transfer cap. Independently check
     # returnCountOnly, then use the actual IDs (including gaps) to build pages.
     reply = _get(query, **filters, returnIdsOnly="true")
     ids = reply.get("objectIds")
-    if (not isinstance(ids, list) or not ids or reply.get("exceededTransferLimit")
+    if (not isinstance(ids, list) or (not ids and not allow_empty) or reply.get("exceededTransferLimit")
             or any(type(i) is not int for i in ids) or len(set(ids)) != len(ids)):
         raise ArcInvalid("empty, truncated, duplicate or non-integer ArcGIS ID census")
     if str(reply.get("objectIdFieldName", oid)).casefold() != oid.casefold():
@@ -158,10 +158,14 @@ def _page(query, filters, oid, ids, options, required):
     if len(rows) != len(ids):
         raise ArcInvalid(f"{oid} {ids[0]}..{ids[-1]} returned {len(rows)} of {len(ids)}")
     sr = reply.get("spatialReference") or {}
-    if sr.get("latestWkid", sr.get("wkid", 4326)) != 4326:
+    # Attribute-only pages can advertise the native layer CRS even though
+    # there are no coordinates to transform (e.g. MLRS serial listings).
+    if options.get("returnGeometry") != "false" and sr.get("latestWkid", sr.get("wkid", 4326)) != 4326:
         raise ArcInvalid("unexpected coordinate system (expected WGS84)")
     ordered = {}
     for row in rows:
+        if options.get("returnGeometry") == "false" and isinstance(row, dict) and row.get("geometry") is not None:
+            raise ArcInvalid("unexpected geometry in attribute-only response")
         attrs = row.get("properties" if options["f"] == "geojson" else "attributes") if isinstance(row, dict) else None
         if not isinstance(attrs, dict) or type(attrs.get(oid)) is not int:
             raise ArcInvalid("missing ArcGIS object ID in feature")

@@ -169,12 +169,58 @@ function go(r){
  else if(r.y!=null){let z=Math.max(14,map.getZoom());map.setView(map.unproject(map.project([r.y,r.x],z).add([Math.min(215,map.getSize().x*.24),0]),z),z)}
 }
 let revisionData;
+const revisionLayers=new Set(['well','permits','facilities','field']);
+function revisionKey(r){
+ return r.layer==='facilities'?[r.Kind,r.FacilityKey,r.FacilityID,r.id].join('|'):
+  r.layer==='field'?r.code+'|'+r.name:r.id;
+}
+const verifiedDate=t=>new Date(t).toISOString().slice(0,19).replace('T',' ')+' UTC';
+async function recordVintage(r,src){
+ // A partial refresh touches just the fetched keys. In particular, a retained
+ // record cannot inherit the date of another record in the same source.
+ const key=revisionKey(r), history=await (revisionData??=data('revisions'));
+ let prior;
+ for(let i=history.length-1;i>=0;i--){
+  const item=history[i].inputs[src];
+  if(!item)continue;
+  prior=item.previousVintage;
+  if(item.absent.includes(key))continue;
+  if(!item.scope||item.added.includes(key)||item.backfills[key]||item.corrections[key])
+   return verifiedDate(item.checked)+' · revision '+item.sha256.slice(0,12);
+ }
+ return prior||r.sourceUpdate.vintage;
+}
+function renderSource(){
+ const r=selected;
+ if(!r||r.local)return;
+ const row=r.sourceUpdate, state=row.status;
+ const title=!row.id?'FLAGGED · Compiled record':state==='FLAGGED'?'FLAGGED · Source not updated':
+  state==='UPDATED'?'Source UPDATED':'Checking source';
+ const label=row.label||names[r.layer];
+ const vintage=r.verifiedVintage||(revisionLayers.has(r.layer)&&row.id?'Reading record history…':row.vintage||'Unknown');
+ for(const node of document.querySelectorAll('#pointBody .mf-record,#detail .mf-record')){
+  node.dataset.source=row.id||'';
+  node.dataset.status=state;
+  const heading=document.createElement('strong'), reason=document.createElement('div'), stamp=document.createElement('div');
+  heading.textContent=title+' · '+label;
+  reason.textContent=row.reason;
+  stamp.textContent='Last verified vintage · '+vintage;
+  node.replaceChildren(heading,reason,stamp);
+  if(row.checking&&state!=='Checking')node.append('Last completed run shown. Checking again…');
+ }
+}
+document.addEventListener('california:source-status',renderSource);
 function revisionLink(r){
- const src=({well:'calgem-wells',permits:'calgem-permits',field:'calgem-fields',
-   facilities:({Tank:'calgem-tanks','Pit/Sump':'calgem-pits',Setting:'calgem-settings'})[r.Kind]})[r.layer];
- if(!src||r.local)return;
- const key=r.layer==='facilities'?[r.Kind,r.FacilityKey,r.FacilityID,r.id].join('|'):
-   r.layer==='field'?r.code+'|'+r.name:r.id;
+ const src=sourceId(r);
+ if(!src||!revisionLayers.has(r.layer))return;
+ const key=revisionKey(r);
+ if(!r.verifiedVintage){
+  const loaded=v=>{
+   if(!r.verifiedVintage)Object.defineProperty(r,'verifiedVintage',{value:v||'Unknown'});
+   if(selected===r)renderSource();
+  };
+  recordVintage(r,src).then(loaded,()=>loaded('Unknown · record history unavailable.'));
+ }
  const panel=document.createElement('details'), head=document.createElement('summary');
  head.textContent='Record history';panel.append(head);$('pointBody').append(panel);
  panel.ontoggle=async()=>{
@@ -214,7 +260,9 @@ async function select(r,zoom=true,records=[],ll=null){
  const hits=[...new Set([r,...(records.length?records:pos?window.caHits(map.latLngToContainerPoint(pos)):[])])].filter(canSelect);currentHits=hits;
  $('pickBox').hidden=hits.length<2;setOptions('pickFeature',hits.map((a,i)=>[i,names[a.layer]+' · '+a.id+' '+(a.name||'')]));
  $('hitList').innerHTML=pointHeader(pos,hits);
- let s='<div class="tools"><button id="cardExport">Export record to CSV</button>'+(k==='reported'?'<span class="muted">One aggregate per reporting key</span>':r.box||r.x!=null?'<button id="locate">Zoom to feature</button>':'<span class="badge">CHECK · no published geometry</span>')+'</div>';
+ if(!r.local&&!Object.hasOwn(r,'sourceUpdate'))bindSource(r);
+ let s=r.local?'':'<div class="mf-record" aria-live="polite"></div>';
+ s+='<div class="tools"><button id="cardExport">Export record to CSV</button>'+(k==='reported'?'<span class="muted">One aggregate per reporting key</span>':r.box||r.x!=null?'<button id="locate">Zoom to feature</button>':'<span class="badge">CHECK · no published geometry</span>')+'</div>';
  let hkey='',series;
  if(k==='well'){
   s+='<div class="tools"><button id="choose">'+(picked.has(r.id)?'Remove from':'Add to')+' My wells</button><button id="hideOne">Hide well</button><button id="isolate">Isolate well</button>'+(r.local?'':link('WellSTAR record ↗','https://secure.conservation.ca.gov/WellSearch/Details?api='+r.id))+'</div>';
@@ -270,6 +318,7 @@ async function select(r,zoom=true,records=[],ll=null){
  revisionLink(r);
  if(r.local)window.NMManualUI.details($('pointBody'),r);
  $('detail').innerHTML='<b>'+esc(names[k]+' · '+(r.name||r.id))+'</b>'+s.replace(/<div class="tools">.*?<\/div>/g,'').replace(/<button id="(?:opLink|filterArea)".*?<\/button>/g,'').replace(/ id="[^"]*"/g,'');
+ renderSource();
  if(fed.includes(k)){
   window.CAHolding?.append($('pointBody'),r);
   window.CAHolding?.append($('detail'),r);

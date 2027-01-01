@@ -29,12 +29,15 @@
 #mf-panel footer{padding:8px 18px 11px}
 #mf-panel summary{text-decoration:underline}
 #mf-panel .mf-badge{display:inline-block;font-size:11px;letter-spacing:.35px;border-radius:4px;padding:2px 7px;color:#355260;background:#e7eef1}
-#mf-panel .mf-FRESH{background:#dcf4e6;color:#135f3e}
 #mf-panel .mf-UPDATED{background:#deedff;color:#184e9c}
-#mf-panel .mf-STALE{background:#fee1da;color:#992f1c}
-#mf-panel .mf-UNVERIFIABLE{background:#fff0ce;color:#834504}
+#mf-panel .mf-FLAGGED{background:#fff0ce;color:#834504}
 @media(max-width:600px){#mf-panel header,#mf-tools{gap:6px;padding:8px 12px}#mf-panel input{width:100%}#mf-panel h2{font-size:18px}#mf-panel #mf-alert{font-size:12px;padding:6px 12px}}
 
 #side #caFreshness {white-space:normal;height:auto;min-height:3.2em;line-height:1.35;text-align:left}
 #mf-panel #mf-scroll td small{white-space:normal}
-#mf-panel .mf-UNAVAILABLE {background:#e6eaf1;color:#3f5264}
+#mcp-panel #card:has(.mf-record) #hitList{max-height:min(18vh,12rem);overflow:auto}
+.mf-record{margin:7px 0;padding:8px 10px;border-left:3px solid #80939e;background:#edf3f4;color:#344959;font:12px/1.45 system-ui;overflow-wrap:anywhere}
+.mf-record[data-status="FLAGGED"]{border-color:#ba720b;background:#fff4df;color:#713c00}
+.mf-record[data-status="UPDATED"]{border-color:#2b65a8;background:#edf5ff;color:#19497f}
+.mf-record strong{display:block;margin-bottom:3px}
+.mf-record div+div{margin-top:4px;font-variant-numeric:tabular-nums}
