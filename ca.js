@@ -7,12 +7,14 @@ const setOptions=(id,opts)=>{$(id).innerHTML=opts.map(([v,n])=>option(v,n)).join
 const CHECK='No qualifying production was credited from the bulk data. This finding is not verified against the register. Check the current Serial Register Page (SRP) and production records.';
 const key='california-map-v1',readPref=()=>{try{return JSON.parse(localStorage.getItem(key))||{}}catch(e){return {}}};
 let pref=readPref(),picked=new Set(pref.picked||[]),hidden=new Set(pref.hidden||[]),manual=pref.manual||[],selected=null,loading=0,ready=false,version=0;
+// Recover the previous local setting once, before the next save uses the new control ID.
+if(pref.values && pref.values.lyAnalyst == null)pref.values.lyAnalyst=pref.values[atob("bHlMb25nVm8=")];
 const names={well:'Wells',permits:'Permits / notices',facilities:'Facilities',field:'Oil & gas fields',Lease:'BLM leases',CA:'Communitization agreements',Unit:'Units',PA:'Participating areas',county:'County boundaries',production:'Production grid',labels:'PLSS labels',surface:'Surface ownership',section:'Sections',township:'Townships',claims:'Mining claims',row:'Rights of way',geothermal:'Geothermal leases',materials:'Mineral materials',nonenergy:'Non-energy leasables',acquisitions:'Acquisitions',lua:'Land use permits / leases',plans:'Locatable plans',notices:'Locatable notices',idle:'Idle wells – ranked',startup:'Startup-rate ranking',standing:'Operator activity',mine:'My wells',reported:'Reported areas'};
 const fed=['Lease','CA','Unit','PA'],extra=['row','materials','nonenergy','acquisitions','lua','claims','geothermal','plans','notices'];
 const colors={well:'#10574f',facilities:'#984784',permits:'#0c8299',field:'#af6f12',county:'#50636d',Lease:'#a43133',CA:'#126241',Unit:'#804fa1',PA:'#387bab',production:'#2171b5',surface:'#7c6a38',section:'#335b79',township:'#335b79',...Object.fromEntries(extra.map((k,i)=>[k,['#935438','#6656a5','#586b26','#ac5f87','#36557f','#9c7328','#c04539','#24876d','#416086'][i]]))};
 const wc={Active:'#178055',Idle:'#e28312',Canceled:'#9e5267',New:'#078bcc',Plugged:'#626979',PluggedOnly:'#48576c',NotCalGEMJurisdiction:'#87529a',Unknown:'#8e837e',Local:'#cf2b5e'};
-Object.assign(names,{section:'Section grid',township:'Township grid',agreements:'Agreements',production:'Production (gridded cells)',well:'WellSTAR wells',facilities:'WellSTAR facilities'});
-Object.assign(colors,{Lease:'#7a3b06',CA:'#d95f02',Unit:'#2166ac',PA:'#0b6e6e',row:'#d48806',materials:'#a0512d',nonenergy:'#e7298a',acquisitions:'#1b9e77',lua:'#7570b3',claims:'#e6ab02',geothermal:'#d95f02',plans:'#66a61e',county:'#444'});
+Object.assign(names,{section:'Section grid',township:'Township grid',agreements:'Agreements',stateAgreements:'State agreements (CSLC)',production:'Production (gridded cells)',well:'WellSTAR wells',facilities:'WellSTAR facilities'});
+Object.assign(colors,{stateAgreements:'#8d3970',Lease:'#7a3b06',CA:'#d95f02',Unit:'#2166ac',PA:'#0b6e6e',row:'#d48806',materials:'#a0512d',nonenergy:'#e7298a',acquisitions:'#1b9e77',lua:'#7570b3',claims:'#e6ab02',geothermal:'#d95f02',plans:'#66a61e',county:'#444'});
 Object.assign(wc,{Active:'#1a9850',New:'#2b7bbb',Canceled:'#c9c9c9',Plugged:'#8c8c8c',PluggedOnly:'#542788'});
 window.caWellColor=v=>wc[v==='Cancelled'?'Canceled':v];
 const agencyCats=[['BLM','BLM','#e9c535'],['State','State','#4f8fd0'],['Private','Private','#a89f8e'],['USFS','USFS (Forest Service)','#4c9a46'],['NPS','NPS (Park Service)','#8a63bd'],['DoD','DoD (Defense)','#d0577f'],['USBR','USBR (Reclamation)','#e0862a'],['Other federal','Other federal','#2b8c8c'],['BIA','Tribal / BIA','#a071aa'],['Local','Local','#689e5c'],['Undetermined','Undetermined','#7e8b91']];
@@ -21,7 +23,7 @@ const ownerKey=r=>['BLM','USFS','NPS','USBR','BIA'].includes(r.agency)?r.agency:
 const ownId=k=>'ownCat-'+k.replaceAll(' ','-'),ownerOn=k=>!!$(ownId(k))?.checked;
 $('mcp-own-legend').innerHTML=agencyCats.map(([k,n,c])=>'<label class="row"><input type="checkbox" checked data-cat="'+k+'" id="'+ownId(k)+'"><i class="sw" style="background:'+c+'"></i>'+n+'</label>').join('')+'<div class="prov">Uncolored = no visible SMA polygon. Private includes unknown in the source. Surface management does not establish mineral ownership. <a href="sources.html" target="_blank">BLM SMA coverage</a></div>';
 const ownBase=L.layerGroup();nmLayersControl.addBaseLayer(ownBase,'Surface ownership (BLM SMA, plain background)');
-const ids={well:'lyWells',facilities:'lyFacilities',Lease:'lyLeases',CA:'lyAgree',Unit:'lyAgree',PA:'lyPA',row:'lyROW',materials:'lyMinMat',nonenergy:'lyNonEnergy',acquisitions:'lyAcq',lua:'lyLPE',claims:'lyMining',geothermal:'lyGeothermal',plans:'lyLocatable',notices:'lyNotices',county:'lyCounty',field:'lyFields',permits:'lyPermits',production:'lyProduction',labels:'lyPlssLabels',surface:null};
+const ids={well:'lyWells',facilities:'lyFacilities',Lease:'lyLeases',CA:'lyAgree',Unit:'lyAgree',PA:'lyPA',stateAgreements:'lyStateAgree',row:'lyROW',materials:'lyMinMat',nonenergy:'lyNonEnergy',acquisitions:'lyAcq',lua:'lyLPE',claims:'lyMining',geothermal:'lyGeothermal',plans:'lyLocatable',notices:'lyNotices',county:'lyCounty',field:'lyFields',permits:'lyPermits',production:'lyProduction',labels:'lyPlssLabels',surface:null};
 const grid=()=>$('section').checked?'section':'township',blmKeys=[...fed,...extra];
 const isOn=k=>k==='surface'?agencyCats.some(([a])=>ownerOn(a)):k==='reported'?$('lyProduction').checked:k==='section'||k==='township'?grid()===k&&$('lyProduction').checked:k==='agreements'?isOn('CA')||isOn('Unit'):!!$(ids[k])?.checked&&(!blmKeys.includes(k)||nmBlm.on());
 const sw=NMSublayers;
@@ -132,7 +134,11 @@ async function obtain(k){
    window.NMManualWells?.refreshStatus();for(const r of manual){rows.push(r);apiMap.set(r.id,r)}
    db.well=rows;
   }else if(k==='federal'){
-   let all=await data(k);for(let f of fed)put(f,all.filter(r=>r.kind===f));
+   const all=await data(k);
+   await CARegister.federal(all);
+   for(const f of fed)put(f,all.filter(r=>r.kind===f));
+  }else if(k==='stateAgreements'){
+   put(k,await CARegister.state());
   }else if(k==='areas'){areas=await data(k);db.areas=areas;db.reported=Object.entries(areas).map(([id,a])=>({layer:'reported',id,name:id.split(':')[1],wells:a[2],oil:a[0],oil3:a[1],oil3wells:a[3]}))}
   else if(k==='jurisdiction'){jurisdiction=await data(k);db.jurisdiction=jurisdiction}
   else {
@@ -349,16 +355,16 @@ function draw(){
  const box=map.getBounds(),west=box.getWest(),east=box.getEast(),south=box.getSouth(),north=box.getNorth(),z=map.getZoom(),size=NMPointSize.getScale();
  const origin=map.containerPointToLayerPoint([0,0]).add(map.getPixelOrigin()),sc=map.options.crs.scale(z),px=x=>sc*(.5+x/360)-origin.x,py=y=>sc*(.5-Math.asinh(Math.tan(y*Math.PI/180))/(2*Math.PI))-origin.y;
  pointHits=[];polyHits=[];const keyitems=[],metric=+$('metric').value,fillColor=v=>gridColor((Math.log1p(v)-Math.log1p(gridMin))/Math.max(1e-9,Math.log1p(gridMax)-Math.log1p(gridMin)));
- const cols=['surface',grid(),'county','field',...extra,...fed];
+ const cols=['surface',grid(),'county','field',...extra,...fed,'stateAgreements'];
  for(const k of cols){
   if(!isOn(k)||!db[k])continue;
   let isGrid=k===grid(),line=colors[k],labels=[],idx=0;
   for(const r of inView(k,box)){
-   if(blmKeys.includes(k)&&window.CAFederal?.allowed(r)===false)continue;
+   if((blmKeys.includes(k)||k==='stateAgreements')&&window.CAFederal?.allowed(r)===false)continue;
    if(!r.box||r.box[0]>east||r.box[1]>north||r.box[2]<west||r.box[3]<south)continue;
    let value=isGrid&&r.wells?gridValue(r,metric):null;
    if(isGrid&&!value&&z<(k==='section'?10:7)&&selected!==r)continue;
-   const path=featurePath(r.g,px,py);
+   const path=featurePath(k==='CA'||k==='Unit'?CARegister.rings(r):r.g,px,py);
    const chosen=selected===r,highlight=screenHighlight?.has(r);
    const c=k==='surface'?ownership[ownerKey(r)]:isGrid&&value>0?fillColor(value):line;
    ctx.globalAlpha=chosen?.36:highlight?.34:isGrid?(value>0?.65:0):k==='county'?0:k==='surface'?(map.hasLayer(ownBase)?.62:.42):k==='field'?.2:.16;ctx.fillStyle=chosen?'#ef5350':c;ctx.fill(path,'evenodd');

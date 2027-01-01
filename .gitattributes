@@ -1,0 +1,12 @@
+# Checkout must preserve the source bytes verified by mapfresh/installed.json.
+*.pdf binary
+*.csv -text
+analysis/** -text
+archive/** -text
+areas/** -text
+data/** -text
+history/** -text
+sublayers/** -text
+update-data/** -text
+mapfresh/sources.js -text
+mapfresh/versions/** -text

@@ -17,8 +17,8 @@ $('fmSearch').onkeydown=e=>{if(e.key==='Enter')document.querySelector('#fmResult
 $('fmResults').onclick=e=>{if(e.target.dataset.pool)apply(e.target.dataset.pool)};
 $('fmApplied').onclick=()=>apply('');
 function sync(){
- $('lyLongVoNote').hidden=!$('lyLongVo').checked;
- $('lyAllWellsStatus').disabled=!$('lyLongVo').checked;
+ $('lyAnalystNote').hidden=!$('lyAnalyst').checked;
+ $('lyAllWellsStatus').disabled=!$('lyAnalyst').checked;
  results();
 }
 window.CAGeology={sync,ready:sync};

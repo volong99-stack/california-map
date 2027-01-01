@@ -361,13 +361,13 @@ window.NMLeasePick={mount};
  "use strict";
  const state={panel:null,current:null,highlight:null,idleRank:null};
  const prefs={read:k=>pref[k]||{},save(k,v){pref[k]=Object.assign({},pref[k],v);save();}};
- const keys=[...fed,...extra], labels={Lease:"Lease",CA:"Agreement · CA",Unit:"Agreement · unit",PA:"Participating area",row:"Right of way",materials:"Mineral materials",nonenergy:"Non-energy leasable",acquisitions:"Acquisition",lua:"LUA lease/permit/easement",claims:"Mining claim",geothermal:"Geothermal lease",plans:"Locatable plan",notices:"Locatable notice"};
+ const keys=[...fed,...extra,"stateAgreements"], labels={stateAgreements:"State agreement",Lease:"Lease",CA:"Agreement · CA",Unit:"Agreement · unit",PA:"Participating area",row:"Right of way",materials:"Mineral materials",nonenergy:"Non-energy leasable",acquisitions:"Acquisition",lua:"LUA lease/permit/easement",claims:"Mining claim",geothermal:"Geothermal lease",plans:"Locatable plan",notices:"Locatable notice"};
  const records=new WeakMap();
  let active=new Set(), wells=new Set(), booted=false;
  const caseOn=k=>keys.includes(k)&&isOn(k);
  const apiFor=f=>records.get(f);
  function feature(r){
-   const f={type:"Feature",properties:{nr:r.id,name:r.name,disp:r.disposition||r.status,acres:r.acres,legacy:r.legacy,operator:r.operator},geometry:r.g?.length?{type:"Polygon",coordinates:r.g}:null};
+   const f={type:"Feature",properties:{nr:r.id,name:r.name,disp:r.disposition||r.status,acres:r.acres,legacy:r.legacy,operator:r.operator},geometry:window.CARegister.geometry(r)};
    records.set(f,r);return f;
  }
  if(!map.getPane("nmClickPin")){const p=map.createPane("nmClickPin");p.style.zIndex=645;p.style.pointerEvents="none";}
@@ -1160,7 +1160,13 @@ function caseCard(row,i,category){
  const links=el("div",{class:"nocap-meta"});
  addJump(links,r,"Open case");links.append(" · ");
  const external=el("a",{href:r.url,rel:"noopener noreferrer",target:"_blank"},"MLRS record ↗");
- external.onclick=e=>e.stopPropagation();links.append(external);li.append(links);
+ external.onclick=e=>e.stopPropagation();links.append(external);
+ const srpUrl=root.CARegister.url(r.id);
+ if(srpUrl){
+  const srp=el("a",{href:srpUrl,rel:"noopener noreferrer",target:"_blank"},"Open BLM SRP ↗");
+  srp.onclick=e=>e.stopPropagation();links.append(" · ",srp);
+ }
+ li.append(links);
  const d=el("details");d.append(el("summary",null,"Idle wells ("+(isOn("well")&&r.hasGeometry?row.idleCount:"—")+")"));
  d.onclick=e=>e.stopPropagation();
  if(!r.hasGeometry||!isOn("well")||!row.idle.length)d.append(el("div",null,!r.hasGeometry?"CHECK · MLRS supplied no footprint.":!isOn("well")?"Turn on Wells to inspect visible idle records.":"No matching non-directional idle wells in the current filters."));
@@ -1227,6 +1233,7 @@ function resetView(msg){
 function runCategory(category,bucket){
  if(!Object.hasOwn(gate,category))return;
  const k=gate[category];
+ if(fed.includes(k))root.CAHolding.check();
  if(state.current&&(state.current.category||state.current.kind)!==category)clearHighlight();
  state.panel.querySelectorAll("[data-nocap-run]").forEach(b=>b.setAttribute("aria-pressed",String(category===b.dataset.nocapRun)));
  if(!isOn(k)||!visible(k).length){
@@ -1271,5 +1278,9 @@ function invalidate(){
 }
 mount();
 root.NMNoCapableWell={mount,run:runCategory,state};
+ // Load supporting facts in the background, never on the first-draw path.
+ const checkFacts=()=>root.CAHolding.check();
+ if(root.requestIdleCallback)root.requestIdleCallback(checkFacts,{timeout:3000});
+ else setTimeout(checkFacts,250);
 root.CAFederal={refresh,invalidate,clearHighlight:picker.clearHighlight,selectInBounds:picker.selectInBounds,allowed:picker.allowed,run:runCategory};
 })(window);

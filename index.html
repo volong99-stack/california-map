@@ -15,6 +15,10 @@
 <link rel="stylesheet" href="ca-geology.css">
 <link rel="stylesheet" href="ca-update.css">
 <link rel="stylesheet" href="ca-history.css">
+<link rel="stylesheet" href="mapfresh/status.css">
+<script type="application/json" id="ca-version">{"schema":1,"id":"ca-20270101","pins":{},"routes":{}}</script>
+<script defer src="mapfresh/sources.js"></script>
+<script defer src="mapfresh/status.js"></script>
 <style>
   #nmMapCredit{position:fixed;right:14px;bottom:32px;z-index:1300;display:grid;grid-template-columns:1fr auto;gap:3px 16px;align-items:center;padding:10px 10px 10px 14px;background:#fff;color:#17364a;border:1px solid #9fb3c2;border-left:4px solid #14695e;border-radius:6px;box-shadow:0 3px 12px #17364a40;font:14px/1.4 system-ui}
   #nmMapCredit a{justify-self:start;color:#14695e;font-size:13px;font-weight:600;text-underline-offset:2px}
@@ -99,10 +103,10 @@
     </div>
     <h3>Layers</h3>
     <label class="row" title="Show or hide wells, including their direction lines and bottom holes."><input type="checkbox" id="lyWells"> Wells (WellSTAR &amp; manual, by status)</label>
-    <label class="row" style="margin-left:22px"><input type="checkbox" id="lyLongVo"> Worked by analyst · CHECK</label>
+    <label class="row" style="margin-left:22px"><input type="checkbox" id="lyAnalyst"> Worked by analyst · CHECK</label>
     <label class="row" style="margin-left:44px"><input type="checkbox" id="lyAllWellsStatus" checked> Permit</label>
     <details id="nmAutoOverlap" class="muted ca-indent"><summary>Auto-overlap · CHECK</summary><div id="nmAutoOverlapLog">Private worked-well records and their permit overlaps are excluded from the public map. Use Permits / notices for public WellSTAR notices.</div></details>
-    <div id="lyLongVoNote" class="muted ca-indent" hidden>CHECK · No public worked-well list in this snapshot.</div>
+    <div id="lyAnalystNote" class="muted ca-indent" hidden>CHECK · No public worked-well list in this snapshot.</div>
     <label class="row" style="margin-left:22px"><input type="checkbox" id="lyStartupRank" checked autocomplete="off"> Startup-rate ranking</label>
     <label class="row" style="margin-left:22px" title="Diamonds mark bottom holes. Manual paths connect the surface, optional KOP (square), additional points (circles) and bottom hole in order. Zoom in for point names. CHECK · WellSTAR surface points alone do not establish a bottom hole."><input type="checkbox" id="lyBottomHole" checked> Bottom hole + direction</label>
     <label class="row" style="margin-left:22px" title="Show the direction of travel on each manual path leg when Wells and Bottom hole + direction are on."><input type="checkbox" id="lyManualArrows" autocomplete="off"> Direction arrows (manual wells)</label>
@@ -124,6 +128,8 @@
     <label class="row"><input type="checkbox" id="lyGeothermal"> Geothermal leases</label>
     <label class="row"><input type="checkbox" id="lyLocatable"> Locatable plans of operations</label>
     <label class="row"><input type="checkbox" id="lyNotices"> Locatable notices</label>
+    <label class="row"><input type="checkbox" id="lyStateAgree"> State agreements (CSLC)</label>
+    <div class="muted ca-indent">Partial register · 24 instruments, 4 mapped. Includes historical records. Search by ID for unmapped agreements.</div>
     <label class="row"><input type="checkbox" id="lyStateLeases"> State leases · CHECK</label>
     <div id="stateLeasesNote" class="muted ca-indent">No state or private lease layer. California has no reconciled bulk lease inventory in this pull.</div>
     <label class="row"><input type="checkbox" id="lySpacingUnits"> Spacing units · CHECK</label>
@@ -235,12 +241,15 @@
 <script src="sublayers/inventory.js"></script>
 <script src="sublayers/switches.js"></script>
 <script src="dca.js"></script>
+<script src="data/srp.js"></script>
+<script src="ca-register.js"></script>
 <script src="ca.js"></script>
 <script src="lists.js"></script>
 <script src="ca-tools.js"></script>
 <script src="manual-store.js"></script>
 <script src="ca-manual.js"></script>
 <script src="ca-analytics.js"></script>
+<script src="ca-holding.js"></script>
 <script src="ca-federal.js"></script>
 <script src="ca-engineering.js"></script>
 <script src="ca-geology.js"></script>

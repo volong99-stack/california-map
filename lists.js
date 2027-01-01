@@ -78,7 +78,7 @@ $('layerRows').onclick=e=>{const r=allRows[e.target.dataset.row];if(!r)return;if
 function exportRow(r,detail=false){
  if(!r.g&&r.layer!=='well')return r;
  const obj={...r};
- if(r.g)obj.geometry_rings_wgs84=r.g;
+ if(r.g)obj.geometry_rings_wgs84=CARegister.rings(r);
  if(['section','township'].includes(r.layer)){
   Object.assign(obj,{shade_formation:$('formation').value||'All',shade_metric:$('metric').selectedOptions[0].text,shade_value:gridValue(r,+$('metric').value),shade_wells:gridStats(r)?.[2]});
   if(detail&&window.CA_AREAS?.[areaKey(r)])obj.all_pool_series=CA_AREAS[areaKey(r)];
@@ -155,17 +155,20 @@ async function select(r,zoom=true,records=[],ll=null){
    if(!r.prodMonths&&!r.injMonths)s+='<p class="badge">CHECK · Source rows exist but no non-null primary volume was reported.</p>';
   }else s+='<p class="muted">No matched 2020+ WellSTAR summary. Check Monthly records for earlier reports.</p>';
  }else if(fed.includes(k)){
-  s+='<div class="badge">'+esc(r.status)+'</div> '+link('MLRS record ↗',r.url)+' · '+link('Open BLM SRP','https://reports.blm.gov/iReport/MLRS/122/?sn='+encodeURIComponent('"'+r.id+'"'))+'<p>'+esc(r.reason)+'</p>';
+  s+='<div class="badge">'+esc(r.status)+'</div> '+link('MLRS record ↗',r.url)+' · '+CARegister.registerLink(r.id)+'<p>'+esc(r.reason)+'</p>';
   if(r.note||r.listed)s+='<div class="note">'+esc(r.note||CHECK)+'</div>';
   s+=table([['Serial',r.id],['Legacy',r.legacy],['Case',r.product],['Disposition',r.disposition],['Acres',r.acres],['Group',r.bucket],['Formation',r.formation||'CHECK'],['Effective',r.effective],['Effective source',r.effectiveSource],['Term end',r.end],['Term basis',r.termSource],['MLRS production',r.mlrsProduction],['Geometry code',r.quality],['Footprint basis',r.geometryBasis],['Directional excluded',r.directionalExcluded],['Uncredited pools',r.uncreditedPools]]);
+  s+=CARegister.agreementDetail(r);
   if(r.parent)s+='<p class="badge">CHECK · Possible parent '+esc(r.parent)+' from spatial screening only. No participation, lease or production credit inferred.</p>';
   if(r.links.length)s+='<h3>ONRR commitments</h3>'+caseLinks(r.links);
   if(r.via.length)s+='<h3>Allocated through</h3>'+caseLinks(r.via);
   if(r.apis.length)s+='<h3>Supporting APIs</h3>'+(isOn('well')?r.apis.map(a=>apiMap.get(a)).filter(a=>a&&filtered.includes(a)).map(jump).join(' ')||'No matching wells in current filters.':'Turn on Wells to inspect supporting points.');
+ }else if(k==='stateAgreements'){
+  s+=CARegister.agreementDetail(r);
  }else{
   const labels={x:'Longitude',y:'Latitude',operator:'MLRS party',oil:'Oil since 2020 (bbl)',oil3:'Jun–Aug 2026 (bbl/day)',oil3wells:'Rate cohort',wells:'Reporting wells'};
   s+=table(Object.entries(r).filter(([k])=>!['box','g','layer','url'].includes(k)).map(([k,v])=>[labels[k]||k,v]));
-  if(r.url)s+=link('MLRS record ↗',r.url)+' · '+link('Open BLM SRP','https://reports.blm.gov/iReport/MLRS/122/?sn='+encodeURIComponent('"'+r.id+'"'));
+  if(r.url)s+=link('MLRS record ↗',r.url)+(k==='geothermal'?' · '+CARegister.registerLink(r.id):'');
   const calgem='https://gis.conservation.ca.gov/server/rest/services/';
   const source=k==='field'?'CalGEM/Admin_Bounds/MapServer/0':k==='permits'?'WellSTAR/Notices/MapServer/1':k==='facilities'?'WellSTAR/Facilities/MapServer/'+({'Tank':0,'Pit/Sump':1,'Setting':2})[r.Kind]:null;
   if(source)s+=link('CalGEM record ↗',calgem+source+'/query?objectIds='+(r.OBJECTID||r.id)+'&outFields=*&returnGeometry=false&f=pjson');
@@ -180,6 +183,10 @@ async function select(r,zoom=true,records=[],ll=null){
  $('pointBody').innerHTML=s;
  if(r.local)window.NMManualUI.details($('pointBody'),r);
  $('detail').innerHTML='<b>'+esc(names[k]+' · '+(r.name||r.id))+'</b>'+s.replace(/<div class="tools">.*?<\/div>/g,'').replace(/<button id="(?:opLink|filterArea)".*?<\/button>/g,'').replace(/ id="[^"]*"/g,'');
+ if(fed.includes(k)){
+  window.CAHolding?.append($('pointBody'),r);
+  window.CAHolding?.append($('detail'),r);
+ }
  if(k==='well'&&!r.local){
   $('officialWellLinks').hidden=false;$('officialWellLinks').innerHTML=link('WellSTAR record ↗','https://secure.conservation.ca.gov/WellSearch/Details?api='+r.id)+' · '+link('Published well attributes','https://gis.conservation.ca.gov/server/rest/services/WellSTAR/Wells/MapServer/0/query?objectIds='+r.oid+'&outFields=*&returnGeometry=false&f=html');
   $('wellSpot').hidden=false;$('wellSpot').innerHTML='<div class="nm-location-evidence"><b>'+esc(r.name)+'</b> · '+esc(r.id)+'<br>WellSTAR surface · '+esc(r.source)+'<br>'+esc(r.y+', '+r.x)+' · '+esc((r.town||'')+' '+(r.section||''))+'</div>';

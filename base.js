@@ -1,7 +1,9 @@
 const $ = id => document.getElementById(id);
+// Each tab resolves lazy layers through its own immutable, verified edition.
+const caLayerRoutes = Object.freeze(JSON.parse($("ca-version").textContent).routes);
 function loadScript(src){
   return new Promise((res, rej)=>{
-    const s=document.createElement("script"); s.src=src;
+    const s=document.createElement("script"); s.src=caLayerRoutes[src] || src;
     s.onload=res; s.onerror=rej; document.body.appendChild(s); });
 }
 

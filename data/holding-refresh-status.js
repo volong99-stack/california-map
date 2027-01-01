@@ -1,0 +1,1 @@
+window.NM_HOLDING_REFRESH={"ok":true,"checkedAt":"2027-01-01T04:26:53-06:00","message":"Verified the packaged California screen against WellSTAR completions and ONRR links. No live source check.","dataId":"0687177baa9d383c"};

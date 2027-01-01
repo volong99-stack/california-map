@@ -104,3 +104,13 @@
  #nocap-panel .nocap-head{font-size:11px}
  #nocap-panel .nocap-body{overscroll-behavior:contain}
 }
+
+.mcp-onrr,.ca-holding-facts{margin-top:8px;overflow-wrap:anywhere}
+.mcp-onrr>strong,.ca-holding-facts summary{display:block;margin:6px 0;font-weight:600}
+.ca-holding-facts summary{display:list-item;cursor:pointer}
+.ca-onrr-link{margin:6px 0;padding-left:8px;border-left:3px solid #b8ced5}
+.ca-evidence-scroll{max-height:16em;overflow:auto;overscroll-behavior:contain}
+.ca-evidence-scroll table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.ca-evidence-scroll th,.ca-evidence-scroll td{padding:3px 5px;text-align:left;vertical-align:top;border-bottom:1px solid #d7e2e6}
+.ca-evidence-scroll th{position:sticky;top:0;background:#edf3f5;color:#1f4a5e}
+.ca-evidence-scroll td:first-child{white-space:nowrap}
