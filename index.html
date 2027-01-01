@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="ca-geology.css">
 <link rel="stylesheet" href="ca-contour.css">
 <link rel="stylesheet" href="ca-update.css">
+<link rel="stylesheet" href="ca-history.css">
 </head>
 <body>
 <div id="app">
@@ -25,7 +26,8 @@
     </div>
     <h1>California Map</h1>
     <div class="qa-tag">California · CalGEM WellSTAR, BLM &amp; ONRR</div><div class="nm-view-switcher"><button id="ca-contour" type="button">2D formation contours</button><button id="ca-update" type="button">Preview data update</button><button id="wb-open" class="wb-open" type="button">Open geology workbench</button></div>
-    <div id="dataFreshnessLine">Dec 31, 2026 · 242,689 wells · 516 fields<br>Production from Jan 2020 · Aug 2026 screen<br>No state or private lease layer. <a href="sources.html" target="_blank" rel="noopener">Coverage</a></div>
+    <div id="dataFreshnessLine">WellSTAR snapshot · Dec 31, 2026<br>242,689 wells · 516 fields · Aug 2026 screen<br>No state or private lease layer. <a href="sources.html" target="_blank" rel="noopener">Coverage</a></div>
+    <button id="archive-open" type="button" aria-haspopup="dialog" aria-controls="ca-history">Monthly records <span>1977–2026 &nbsp; ↗</span></button>
     <button type="button" id="nmResetSettings" class="nm-pick" style="display:block;width:100%;margin:0 0 8px" title="Reset the map and reload. Keep both pick lists and manual wells.">Reset settings</button>
     <details id="sources" class="nm-sources"><summary>Data sources &amp; limitations</summary><div class="sub" id="methods"></div></details>
     <div id="loading" role="status">Opening California…</div>
@@ -251,4 +253,5 @@
 <script src="show-coordinates.js"></script>
 <script src="ca-contour.js"></script>
 <script src="ca-update.js"></script>
+<script src="ca-history.js"></script>
 </body></html>

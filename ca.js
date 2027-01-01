@@ -150,6 +150,8 @@ function api8(val){
 function contains(r,q){
  if(!q)return true;
  if(r.layer==='well'){
+  const digits=q.replace(/[\s.\-]/g,'');
+  if(/^04\d{10}$/.test(digits))return false;
   const a=api8(q);if(a&&apiMap.has(a))return r.id===a;
   return [r.manual?.api,r.manual?.apd,r.manual?.pool,r.id,r.name,r.lease,r.operator,r.field,r.code,r.town,r.type,r.status,r.jurisdiction,r.county].some(v=>v&&String(v).toLowerCase().includes(q))||r.points?.some(p=>p.some(v=>String(v).toLowerCase().includes(q)))||(isOn('permits')&&permitsByAPI.get(r.id)?.some(p=>p.id.includes(q)));
  }
@@ -184,7 +186,9 @@ function filters(){
  $('qClear').hidden=!q;$('q').disabled=$('nmMatchWells').disabled=!isOn('well');
  $('status').textContent=!isOn('well')?'':q?fmt(searched.length)+' matching wells · '+fmt(filtered.length)+' shown':fmt(filtered.length)+' wells shown';
  $('results').innerHTML=!isOn('well')||q.replaceAll('-','').length<3?'':searched.length?
- '<div class="nm-search-heading">WellSTAR wells · API, name or operator</div><button id="addMatches" class="nm-pick nm-pick-all">Add all matching ('+fmt(searched.length)+')</button><button id="removeMatches" class="nm-pick nm-pick-all">Remove all matching</button>'+searched.slice(0,40).map(wellButton).join('')+(searched.length>40?'<button class="nm-pick" id="browseSearch">Browse all matches</button>':''):'<div class="muted">No matching wells.</div>';
+ '<div class="nm-search-heading">WellSTAR surfaces · Check suffixes in Monthly records</div><button id="addMatches" class="nm-pick nm-pick-all">Add all matching ('+fmt(searched.length)+')</button><button id="removeMatches" class="nm-pick nm-pick-all">Remove all matching</button>'+searched.slice(0,40).map(wellButton).join('')+(searched.length>40?'<button class="nm-pick" id="browseSearch">Browse all matches</button>':''):'<div class="muted">No matching wells.</div>';
+ const rawAPI=q.replace(/[\s.\-]/g,'');
+ if(isOn('well')&&/^04\d{10}$/.test(rawAPI))$('results').innerHTML='<button type="button" class="res" data-archive-api="'+rawAPI+'">Search monthly records for '+rawAPI+'</button><span class="muted">A reporting suffix cannot identify a surface by itself.</span>';
  renderPicked();counts();window.CAAnalytics?.sync();window.CAFederal?.refresh();window.CAEngineering?.sync();window.CAGeology?.sync();
 }
 function renderPicked(){

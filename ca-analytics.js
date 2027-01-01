@@ -149,7 +149,7 @@ const CAAnalysisData=(()=>{
   if(members.length)monthly.forEach((x,i)=>{x.volume=members.reduce((n,w)=>n+w.volumes[i],0);x.rate=x.volume/x.days;});
   const fit=members.length<2?{ok:false,reason:"At least two continuously reporting wells with unchanged reporting point and operator are needed. Review coverage or choose another window."}:request.fit?m.fitRates(monthly):{ok:false,disabled:true,reason:"Auto-fit is off."};
   const sourceHistory={rows,legacyRows:[],poolChoices:[...historyPools],counts:{reporting},scopeNote:"WellSTAR · reported positive volumes from January 2020 through August 2026. Partial months are kept separately. Missing, estimated and multiple-source bins cannot establish a continuous rate."};
-  return {request,sourceHistory,poolChoices:[...fitPools],unit,rateUnit:unit+"/day",cutoff:"2026-08",files:c.sources,counts,monthly,members,excluded,exclusions,reason:m.reason,fit,scenarioBasis:{eligible:false,reason:"CHECK · Public monthly files start in 2020. Lifetime production before that date is unverified."}};
+  return {request,sourceHistory,poolChoices:[...fitPools],unit,rateUnit:unit+"/day",cutoff:"2026-08",files:c.sources,counts,monthly,members,excluded,exclusions,reason:m.reason,fit,scenarioBasis:{eligible:false,reason:"CHECK · This analysis uses WellSTAR from 2020. Earlier DOC rows are separate. Lifetime production is unverified."}};
  }
  function belongs(kind,key,w){return kind==="county"?w.county===key:w.directional==="N"&&(kind==="sections"?w.town+" "+w.section:w.town)===key;}
  return {get,visible,visibleIds,caseIds,rankData,load,area,belongs};
@@ -2098,7 +2098,7 @@ function mount({summary,goWell,reveal}){
    }else if(!fit.disabled)el(box,"p","CHECK · Fit unavailable. "+fit.reason,"area-warn");
    else el(box,"p","Turn on Auto-fit Arps to fit this fixed group.");
    if(first){
-     const monthlyHistory=group(box,"Monthly source coverage · all available years");
+     const monthlyHistory=group(box,"Monthly source coverage · WellSTAR since 2020");
      el(monthlyHistory,"p",h.scopeNote);
      el(monthlyHistory,"p","The two counts below are full-month and partial-day APIs. The WellSTAR extract begins in 2020. A dash indicates no admitted amount.");
      const wrap=el(monthlyHistory,"div");wrap.style.cssText="max-height:285px;overflow:auto";

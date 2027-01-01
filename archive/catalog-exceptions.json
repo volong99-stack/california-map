@@ -1,0 +1,101 @@
+{
+  "checkedAtUTC": "2027-01-01T01:16:11.027162+00:00",
+  "source": "WellSTAR-inventory.csv",
+  "sourceSHA256": "d50453ac2814e082c60710251c00cd1b79e7dbde95b364d5fa60266c0daab583",
+  "entries": 148,
+  "inventoryCounts": {
+    "downloaded": 121,
+    "size_exception": 4,
+    "failed": 2,
+    "existing": 21
+  },
+  "unresolvedAreTheTwoHTTP404s": true,
+  "exceptions": [
+    {
+      "FileName": "012022WellStimulationDisclosureDatabase.BAK",
+      "FileURL": "https://calgem-pid.conservation.ca.gov/pid/012022WellStimulationDisclosureDatabase.BAK",
+      "CreationDate": "2022-01-31T21:01:02.437",
+      "checked_utc": "2026-12-31T23:07:33.876799+00:00",
+      "modified": "Tue, 26 Apr 2022 23:34:11 GMT",
+      "result": "size_exception",
+      "FileSizeMb": "30.133",
+      "size": "33394688",
+      "sha256": "1451f241c79ae6e96caf481196b2c8968c5a4459e655592b322ab51b198bf901",
+      "error": "(33394688, 30.133)",
+      "reverifiedBytesAndLocalSHA256": true,
+      "deltaMiB": 1.714656,
+      "disposition": "CHECK. Size mismatch with catalog remains unresolved. Segregated and unused."
+    },
+    {
+      "FileName": "022022WellStimulationDisclosureDatabase.BAK",
+      "FileURL": "https://calgem-pid.conservation.ca.gov/pid/022022WellStimulationDisclosureDatabase.BAK",
+      "CreationDate": "2022-02-28T21:01:02.41",
+      "checked_utc": "2026-12-31T23:07:25.962699+00:00",
+      "modified": "Tue, 26 Apr 2022 23:43:43 GMT",
+      "result": "size_exception",
+      "FileSizeMb": "30.008",
+      "size": "33869824",
+      "sha256": "4817e5f1c7453490c982b969f3240a46501ef82d5ea4cf795526853ab5395cfb",
+      "error": "(33869824, 30.008)",
+      "reverifiedBytesAndLocalSHA256": true,
+      "deltaMiB": 2.292781,
+      "disposition": "CHECK. Size mismatch with catalog remains unresolved. Segregated and unused."
+    },
+    {
+      "FileName": "022024WellStimulationDisclosureDatabase.BAK",
+      "FileURL": "https://calgem-pid.conservation.ca.gov/pid/022024WellStimulationDisclosureDatabase.BAK",
+      "CreationDate": "2024-02-29T23:15:26.11",
+      "checked_utc": "2026-12-31T23:06:59.711623+00:00",
+      "modified": "",
+      "result": "failed",
+      "FileSizeMb": "29.898",
+      "size": "",
+      "sha256": "",
+      "error": "HTTP Error 404: Not Found",
+      "disposition": "CHECK. HTTP 404 in the final inventory. Unresolved and unused."
+    },
+    {
+      "FileName": "032024WellStimulationDisclosureDatabase.BAK",
+      "FileURL": "https://calgem-pid.conservation.ca.gov/pid/032024WellStimulationDisclosureDatabase.BAK",
+      "CreationDate": "2024-03-31T23:20:56.23",
+      "checked_utc": "2026-12-31T23:07:03.333804+00:00",
+      "modified": "",
+      "result": "failed",
+      "FileSizeMb": "29.918",
+      "size": "",
+      "sha256": "",
+      "error": "HTTP Error 404: Not Found",
+      "disposition": "CHECK. HTTP 404 in the final inventory. Unresolved and unused."
+    },
+    {
+      "FileName": "112021WellStimulationDisclosureDatabase.BAK",
+      "FileURL": "https://calgem-pid.conservation.ca.gov/pid/112021WellStimulationDisclosureDatabase.BAK",
+      "CreationDate": "2021-11-30T21:01:04.977",
+      "checked_utc": "2026-12-31T23:07:21.181202+00:00",
+      "modified": "Tue, 26 Apr 2022 23:15:11 GMT",
+      "result": "size_exception",
+      "FileSizeMb": "29.43",
+      "size": "31678464",
+      "sha256": "b86a4ac2494a7607363af77d80c2807310db78992adbebf71e3bb77dfe1eaf7a",
+      "error": "(31678464, 29.43)",
+      "reverifiedBytesAndLocalSHA256": true,
+      "deltaMiB": 0.780938,
+      "disposition": "CHECK. Size mismatch with catalog remains unresolved. Segregated and unused."
+    },
+    {
+      "FileName": "122021WellStimulationDisclosureDatabase.BAK",
+      "FileURL": "https://calgem-pid.conservation.ca.gov/pid/122021WellStimulationDisclosureDatabase.BAK",
+      "CreationDate": "2021-12-31T21:00:56.847",
+      "checked_utc": "2026-12-31T23:07:23.555731+00:00",
+      "modified": "Tue, 26 Apr 2022 23:24:08 GMT",
+      "result": "size_exception",
+      "FileSizeMb": "29.832",
+      "size": "32813056",
+      "sha256": "ad0d8de55e38a514c8a3751746eeb170671ba30b59d0b3a09328bdc0b0c8da62",
+      "error": "(32813056, 29.832)",
+      "reverifiedBytesAndLocalSHA256": true,
+      "deltaMiB": 1.460969,
+      "disposition": "CHECK. Size mismatch with catalog remains unresolved. Segregated and unused."
+    }
+  ]
+}

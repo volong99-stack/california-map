@@ -87,7 +87,7 @@ $('side').addEventListener('change',async e=>{
  if(id.startsWith('ly')||['section','township'].includes(id)||id.startsWith('own')||id==='fCounty'&&!db.well){save();await update()}else refresh()
 });
 for(const d of document.querySelectorAll('#side details[id]'))d.addEventListener('toggle',save);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!card.hidden)clearCard()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!card.hidden&&!document.getElementById('ca-history')?.open)clearCard()});
 $('spacingUnitsSearch').oninput=()=>{$('spacingUnitsResults').textContent=$('spacingUnitsSearch').value?'CHECK · No California spacing-unit dataset to search.':''};
 function oseSync(){
  const on=$('oseOn').checked;
@@ -100,7 +100,7 @@ $('oseFind').onclick=$('oseOn').onchange=$('oseCounty').onchange=$('oseQ').oninp
 $('oseClear').onclick=()=>{$('oseQ').value='';oseSync()};
 window.addEventListener('offline',()=>{if(!map.hasLayer(ownBase)){map.removeLayer(baseStreet);map.removeLayer(baseSat);nmNoBasemap.addTo(map)}});
 $('methods').innerHTML='<p>'+link('WellSTAR wells','https://gis.conservation.ca.gov/server/rest/services/WellSTAR/Wells/MapServer/0')+' · '+link('Fields','https://gis.conservation.ca.gov/server/rest/services/CalGEM/Admin_Bounds/MapServer/0')+' · '+link('BLM PLSS','https://gis.blm.gov/natlplss/rest/services/Cadastral/BLM_Natl_PLSS_CadNSDI/MapServer')+' · '+link('ONRR reference lists','https://onrr-frontend.app.cloud.gov/references/reference-lists')+' · '+link('Pull and coverage notes','sources.html')+'</p>'+
- '<p>January 2020 onward. August 2026 is the screening month. Later reporting is incomplete. Unreported volume is unknown. Grid shading uses non-directional survey keys and eight equal steps on the log scale. Zoom in for section lines and labels.</p>'+
+ '<p>Monthly records use the 2023 UCSB mirror of DOC reports for 1977–2019 and WellSTAR files from 2020. Pre-1977 is request-only and was not downloaded. Surface summaries and screening use WellSTAR from January 2020. August 2026 is the screening month. Later reporting is incomplete. Unreported volume is unknown. Grid shading uses non-directional survey keys and eight equal steps on the log scale. Zoom in for section lines and labels.</p>'+
  '<p>Use No producing to inspect authorized federal records and CHECK listings. Only reported, qualifying non-directional production can support direct credit. A CA requires its own formation. A producing agreement can hold leases committed through ONRR. Estimated ends use 10 years for leases and 2 for CAs after MLRS and ONRR dates.</p>'+
  '<p>CA primary-term protection applies to committed leases. Qualifying elimination extensions under 43 CFR 3107.40 are automatic. Unverified elimination dates need CHECK. Review the register before relying on any result.</p>';
 

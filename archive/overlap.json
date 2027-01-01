@@ -1,0 +1,794 @@
+{
+  "checkedUtc": "2027-01-01T01:24:50.339169+00:00",
+  "scope": "2018 and 2019 raw DOC monthly production and injection tables only.",
+  "selection": "UCSB mirror retained once. All BAK rows comparison only, zero appended. Both original versions retained separately.",
+  "evidence": "Read-only XPRESS in memory. SQL table, schema, allocation, pages and slots reconciled to embedded catalog counts. No SQL restore or transaction-log replay.",
+  "comparison": "Full-row multiset intersection with multiplicity. Exact API text and varchar values, typed numeric and date comparison. SQL NULL and CSV empty both count as blank. Different residuals under the same API and month are not assumed to be revisions.",
+  "limits": "CHECK which vintage or unmatched values should govern beyond this mirror release. The physical comparison is not a database recovery or an independent certification of publisher completeness.",
+  "bakRowsIntegrated": 0,
+  "counts": {
+    "mirror": 2649248,
+    "bak": 3057054,
+    "common": 2636919,
+    "mirrorOnly": 12329,
+    "bakOnly": 420135,
+    "differentResidualApiMonths": 12076,
+    "mirrorRowsAtDifferentKeys": 12087,
+    "bakRowsAtDifferentKeys": 12083
+  },
+  "years": {
+    "2018": {
+      "stateBackup": "2018WellProductionInjection.BAK",
+      "bakSha256": "877dc4729a1284da9b88afdfb071731ab8d622a2938faa669e9eeb24ec2c0065",
+      "bakCatalogDate": "2020-07-15T00:00:00",
+      "bakSource": "https://calgem-pid.conservation.ca.gov/pid/2018WellProductionInjection.BAK",
+      "bakCheckedUtc": "2026-12-31T23:08:44.094597+00:00",
+      "Production": {
+        "sqlTable": {
+          "name": "2018CaliforniaOilAndGasWellMonthlyProduction",
+          "objectId": 763149764,
+          "allocation": 442,
+          "index": 256,
+          "rows": 1010202,
+          "dataPages": 15429,
+          "columns": [
+            "ReportType",
+            "APINumber",
+            "FieldCode",
+            "AreaCode",
+            "PoolCode",
+            "WellTypeCode",
+            "ProductionReportDate",
+            "ProductionStatus",
+            "CasingPressure",
+            "TubingPressure",
+            "BTUofGasProduced",
+            "MethodOfOperation",
+            "APIGravityofOil",
+            "WaterDisposition",
+            "OilorCondensateProduced",
+            "DaysProducing",
+            "GasProduced",
+            "WaterProduced",
+            "ReportedOrEstimated"
+          ]
+        },
+        "mirrorFile": "CSV_2018_CaliforniaOilAndGasWellMonthlyProduction.csv",
+        "mirrorSha256": "8f1bcdc7fe6a7a02f3e41c5490fdd999d9dcb70cbb2514a2ee039e96fa7b483f",
+        "mirrorCheckedUtc": "2026-12-31T23:20:33.434089+00:00",
+        "counts": {
+          "mirror": 871700,
+          "bak": 1010202,
+          "common": 871437,
+          "mirrorOnly": 263,
+          "bakOnly": 138765,
+          "differentResidualApiMonths": 217,
+          "mirrorRowsAtDifferentKeys": 217,
+          "bakRowsAtDifferentKeys": 217
+        },
+        "distinctApis": {
+          "mirror": 91928,
+          "bak": 95659,
+          "common": 91926,
+          "mirrorOnly": 2,
+          "bakOnly": 3733
+        },
+        "reportFlags": {
+          "mirror": {
+            "Reported": 869345,
+            "Estimated": 2355
+          },
+          "bak": {
+            "Reported": 870676,
+            "Estimated": 139526
+          },
+          "mirrorOnly": {
+            "Reported": 263
+          },
+          "bakOnly": {
+            "Estimated": 137171,
+            "Reported": 1594
+          }
+        },
+        "months": {
+          "2018-01": {
+            "mirror": 79012,
+            "bak": 92584,
+            "common": 79007,
+            "mirrorOnly": 5,
+            "bakOnly": 13577,
+            "differentResidualApiMonths": 0,
+            "mirrorRowsAtDifferentKeys": 0,
+            "bakRowsAtDifferentKeys": 0
+          },
+          "2018-02": {
+            "mirror": 79641,
+            "bak": 88985,
+            "common": 79628,
+            "mirrorOnly": 13,
+            "bakOnly": 9357,
+            "differentResidualApiMonths": 8,
+            "mirrorRowsAtDifferentKeys": 8,
+            "bakRowsAtDifferentKeys": 8
+          },
+          "2018-03": {
+            "mirror": 66390,
+            "bak": 77860,
+            "common": 66378,
+            "mirrorOnly": 12,
+            "bakOnly": 11482,
+            "differentResidualApiMonths": 8,
+            "mirrorRowsAtDifferentKeys": 8,
+            "bakRowsAtDifferentKeys": 8
+          },
+          "2018-04": {
+            "mirror": 75806,
+            "bak": 85803,
+            "common": 75795,
+            "mirrorOnly": 11,
+            "bakOnly": 10008,
+            "differentResidualApiMonths": 7,
+            "mirrorRowsAtDifferentKeys": 7,
+            "bakRowsAtDifferentKeys": 7
+          },
+          "2018-05": {
+            "mirror": 70283,
+            "bak": 81449,
+            "common": 70246,
+            "mirrorOnly": 37,
+            "bakOnly": 11203,
+            "differentResidualApiMonths": 33,
+            "mirrorRowsAtDifferentKeys": 33,
+            "bakRowsAtDifferentKeys": 33
+          },
+          "2018-06": {
+            "mirror": 76282,
+            "bak": 88052,
+            "common": 76243,
+            "mirrorOnly": 39,
+            "bakOnly": 11809,
+            "differentResidualApiMonths": 35,
+            "mirrorRowsAtDifferentKeys": 35,
+            "bakRowsAtDifferentKeys": 35
+          },
+          "2018-07": {
+            "mirror": 71817,
+            "bak": 83930,
+            "common": 71795,
+            "mirrorOnly": 22,
+            "bakOnly": 12135,
+            "differentResidualApiMonths": 18,
+            "mirrorRowsAtDifferentKeys": 18,
+            "bakRowsAtDifferentKeys": 18
+          },
+          "2018-08": {
+            "mirror": 74656,
+            "bak": 85926,
+            "common": 74635,
+            "mirrorOnly": 21,
+            "bakOnly": 11291,
+            "differentResidualApiMonths": 17,
+            "mirrorRowsAtDifferentKeys": 17,
+            "bakRowsAtDifferentKeys": 17
+          },
+          "2018-09": {
+            "mirror": 72022,
+            "bak": 84948,
+            "common": 72003,
+            "mirrorOnly": 19,
+            "bakOnly": 12945,
+            "differentResidualApiMonths": 15,
+            "mirrorRowsAtDifferentKeys": 15,
+            "bakRowsAtDifferentKeys": 15
+          },
+          "2018-10": {
+            "mirror": 65132,
+            "bak": 77806,
+            "common": 65120,
+            "mirrorOnly": 12,
+            "bakOnly": 12686,
+            "differentResidualApiMonths": 8,
+            "mirrorRowsAtDifferentKeys": 8,
+            "bakRowsAtDifferentKeys": 8
+          },
+          "2018-11": {
+            "mirror": 74893,
+            "bak": 85193,
+            "common": 74854,
+            "mirrorOnly": 39,
+            "bakOnly": 10339,
+            "differentResidualApiMonths": 35,
+            "mirrorRowsAtDifferentKeys": 35,
+            "bakRowsAtDifferentKeys": 35
+          },
+          "2018-12": {
+            "mirror": 65766,
+            "bak": 77666,
+            "common": 65733,
+            "mirrorOnly": 33,
+            "bakOnly": 11933,
+            "differentResidualApiMonths": 33,
+            "mirrorRowsAtDifferentKeys": 33,
+            "bakRowsAtDifferentKeys": 33
+          }
+        }
+      },
+      "Injection": {
+        "sqlTable": {
+          "name": "2018CaliforniaOilAndGasWellMonthlyInjection",
+          "objectId": 747149707,
+          "allocation": 441,
+          "index": 256,
+          "rows": 488831,
+          "dataPages": 6229,
+          "columns": [
+            "ReportType",
+            "APINumber",
+            "FieldCode",
+            "AreaCode",
+            "PoolCode",
+            "WellTypeCode",
+            "InjectionDate",
+            "InjectionStatus",
+            "GasAirInjected",
+            "SteamWaterInjected",
+            "DaysInjecting",
+            "SurfaceInjectionPressure",
+            "CasingInjectionPressure",
+            "WaterSource",
+            "WaterKind",
+            "ReportedOrEstimated"
+          ]
+        },
+        "mirrorFile": "CSV_2018_CaliforniaOilAndGasWellMonthlyInjection.csv",
+        "mirrorSha256": "e3d254236f0ebf2d0365afd57767ee1f01126b3b0404d8163c39219ddd6db618",
+        "mirrorCheckedUtc": "2026-12-31T23:20:32.296231+00:00",
+        "counts": {
+          "mirror": 220133,
+          "bak": 488831,
+          "common": 220102,
+          "mirrorOnly": 31,
+          "bakOnly": 268729,
+          "differentResidualApiMonths": 10,
+          "mirrorRowsAtDifferentKeys": 10,
+          "bakRowsAtDifferentKeys": 10
+        },
+        "distinctApis": {
+          "mirror": 26338,
+          "bak": 43823,
+          "common": 26334,
+          "mirrorOnly": 4,
+          "bakOnly": 17489
+        },
+        "reportFlags": {
+          "mirror": {
+            "Reported": 219284,
+            "Estimated": 849
+          },
+          "bak": {
+            "Estimated": 267006,
+            "Reported": 221825
+          },
+          "mirrorOnly": {
+            "Reported": 31
+          },
+          "bakOnly": {
+            "Estimated": 266157,
+            "Reported": 2572
+          }
+        },
+        "months": {
+          "2018-01": {
+            "mirror": 19095,
+            "bak": 41021,
+            "common": 19089,
+            "mirrorOnly": 6,
+            "bakOnly": 21932,
+            "differentResidualApiMonths": 0,
+            "mirrorRowsAtDifferentKeys": 0,
+            "bakRowsAtDifferentKeys": 0
+          },
+          "2018-02": {
+            "mirror": 18801,
+            "bak": 40653,
+            "common": 18795,
+            "mirrorOnly": 6,
+            "bakOnly": 21858,
+            "differentResidualApiMonths": 0,
+            "mirrorRowsAtDifferentKeys": 0,
+            "bakRowsAtDifferentKeys": 0
+          },
+          "2018-03": {
+            "mirror": 20839,
+            "bak": 42652,
+            "common": 20837,
+            "mirrorOnly": 2,
+            "bakOnly": 21815,
+            "differentResidualApiMonths": 1,
+            "mirrorRowsAtDifferentKeys": 1,
+            "bakRowsAtDifferentKeys": 1
+          },
+          "2018-04": {
+            "mirror": 18092,
+            "bak": 40480,
+            "common": 18090,
+            "mirrorOnly": 2,
+            "bakOnly": 22390,
+            "differentResidualApiMonths": 1,
+            "mirrorRowsAtDifferentKeys": 1,
+            "bakRowsAtDifferentKeys": 1
+          },
+          "2018-05": {
+            "mirror": 18774,
+            "bak": 40585,
+            "common": 18772,
+            "mirrorOnly": 2,
+            "bakOnly": 21813,
+            "differentResidualApiMonths": 1,
+            "mirrorRowsAtDifferentKeys": 1,
+            "bakRowsAtDifferentKeys": 1
+          },
+          "2018-06": {
+            "mirror": 16625,
+            "bak": 40459,
+            "common": 16623,
+            "mirrorOnly": 2,
+            "bakOnly": 23836,
+            "differentResidualApiMonths": 1,
+            "mirrorRowsAtDifferentKeys": 1,
+            "bakRowsAtDifferentKeys": 1
+          },
+          "2018-07": {
+            "mirror": 17730,
+            "bak": 40528,
+            "common": 17728,
+            "mirrorOnly": 2,
+            "bakOnly": 22800,
+            "differentResidualApiMonths": 1,
+            "mirrorRowsAtDifferentKeys": 1,
+            "bakRowsAtDifferentKeys": 1
+          },
+          "2018-08": {
+            "mirror": 19395,
+            "bak": 40544,
+            "common": 19393,
+            "mirrorOnly": 2,
+            "bakOnly": 21151,
+            "differentResidualApiMonths": 1,
+            "mirrorRowsAtDifferentKeys": 1,
+            "bakRowsAtDifferentKeys": 1
+          },
+          "2018-09": {
+            "mirror": 18101,
+            "bak": 40576,
+            "common": 18099,
+            "mirrorOnly": 2,
+            "bakOnly": 22477,
+            "differentResidualApiMonths": 1,
+            "mirrorRowsAtDifferentKeys": 1,
+            "bakRowsAtDifferentKeys": 1
+          },
+          "2018-10": {
+            "mirror": 17936,
+            "bak": 40469,
+            "common": 17934,
+            "mirrorOnly": 2,
+            "bakOnly": 22535,
+            "differentResidualApiMonths": 1,
+            "mirrorRowsAtDifferentKeys": 1,
+            "bakRowsAtDifferentKeys": 1
+          },
+          "2018-11": {
+            "mirror": 17603,
+            "bak": 40669,
+            "common": 17602,
+            "mirrorOnly": 1,
+            "bakOnly": 23067,
+            "differentResidualApiMonths": 0,
+            "mirrorRowsAtDifferentKeys": 0,
+            "bakRowsAtDifferentKeys": 0
+          },
+          "2018-12": {
+            "mirror": 17142,
+            "bak": 40195,
+            "common": 17140,
+            "mirrorOnly": 2,
+            "bakOnly": 23055,
+            "differentResidualApiMonths": 2,
+            "mirrorRowsAtDifferentKeys": 2,
+            "bakRowsAtDifferentKeys": 2
+          }
+        }
+      }
+    },
+    "2019": {
+      "stateBackup": "2019WellProductionInjection.BAK",
+      "bakSha256": "ef7bb8c066d232d9f06688b0b1d7bd86985138b13868d1123ab5e4df90def281",
+      "bakCatalogDate": "2020-07-15T00:00:00",
+      "bakSource": "https://calgem-pid.conservation.ca.gov/pid/2019WellProductionInjection.BAK",
+      "bakCheckedUtc": "2026-12-31T23:08:46.951219+00:00",
+      "Production": {
+        "sqlTable": {
+          "name": "2019CaliforniaOilAndGasWellMonthlyProduction",
+          "objectId": 651149365,
+          "allocation": 435,
+          "index": 256,
+          "rows": 1042609,
+          "dataPages": 15589,
+          "columns": [
+            "ReportType",
+            "APINumber",
+            "FieldCode",
+            "AreaCode",
+            "PoolCode",
+            "WellTypeCode",
+            "ProductionReportDate",
+            "ProductionStatus",
+            "CasingPressure",
+            "TubingPressure",
+            "BTUofGasProduced",
+            "MethodOfOperation",
+            "APIGravityofOil",
+            "WaterDisposition",
+            "OilorCondensateProduced",
+            "DaysProducing",
+            "GasProduced",
+            "WaterProduced",
+            "ReportedOrEstimated"
+          ]
+        },
+        "mirrorFile": "CSV_2019_CaliforniaOilAndGasWellMonthlyProduction.csv",
+        "mirrorSha256": "a82d7087ac8d0cec370f93e6895aee11a993e1001c4f5648e0de9554c6806c29",
+        "mirrorCheckedUtc": "2026-12-31T23:20:42.509003+00:00",
+        "counts": {
+          "mirror": 1042189,
+          "bak": 1042609,
+          "common": 1032552,
+          "mirrorOnly": 9637,
+          "bakOnly": 10057,
+          "differentResidualApiMonths": 9534,
+          "mirrorRowsAtDifferentKeys": 9545,
+          "bakRowsAtDifferentKeys": 9538
+        },
+        "distinctApis": {
+          "mirror": 88950,
+          "bak": 88988,
+          "common": 88949,
+          "mirrorOnly": 1,
+          "bakOnly": 39
+        },
+        "reportFlags": {
+          "mirror": {
+            "Reported": 716009,
+            "Estimated": 326180
+          },
+          "bak": {
+            "Estimated": 316819,
+            "Reported": 725790
+          },
+          "mirrorOnly": {
+            "Estimated": 9361,
+            "Reported": 276
+          },
+          "bakOnly": {
+            "Reported": 10057
+          }
+        },
+        "months": {
+          "2019-01": {
+            "mirror": 85879,
+            "bak": 85873,
+            "common": 85828,
+            "mirrorOnly": 51,
+            "bakOnly": 45,
+            "differentResidualApiMonths": 42,
+            "mirrorRowsAtDifferentKeys": 43,
+            "bakRowsAtDifferentKeys": 42
+          },
+          "2019-02": {
+            "mirror": 85795,
+            "bak": 85789,
+            "common": 85744,
+            "mirrorOnly": 51,
+            "bakOnly": 45,
+            "differentResidualApiMonths": 42,
+            "mirrorRowsAtDifferentKeys": 43,
+            "bakRowsAtDifferentKeys": 42
+          },
+          "2019-03": {
+            "mirror": 82034,
+            "bak": 82028,
+            "common": 81983,
+            "mirrorOnly": 51,
+            "bakOnly": 45,
+            "differentResidualApiMonths": 42,
+            "mirrorRowsAtDifferentKeys": 43,
+            "bakRowsAtDifferentKeys": 42
+          },
+          "2019-04": {
+            "mirror": 88398,
+            "bak": 88393,
+            "common": 88341,
+            "mirrorOnly": 57,
+            "bakOnly": 52,
+            "differentResidualApiMonths": 49,
+            "mirrorRowsAtDifferentKeys": 49,
+            "bakRowsAtDifferentKeys": 49
+          },
+          "2019-05": {
+            "mirror": 88409,
+            "bak": 88404,
+            "common": 88350,
+            "mirrorOnly": 59,
+            "bakOnly": 54,
+            "differentResidualApiMonths": 51,
+            "mirrorRowsAtDifferentKeys": 51,
+            "bakRowsAtDifferentKeys": 51
+          },
+          "2019-06": {
+            "mirror": 88546,
+            "bak": 88541,
+            "common": 88497,
+            "mirrorOnly": 49,
+            "bakOnly": 44,
+            "differentResidualApiMonths": 41,
+            "mirrorRowsAtDifferentKeys": 41,
+            "bakRowsAtDifferentKeys": 41
+          },
+          "2019-07": {
+            "mirror": 85741,
+            "bak": 85737,
+            "common": 85693,
+            "mirrorOnly": 48,
+            "bakOnly": 44,
+            "differentResidualApiMonths": 40,
+            "mirrorRowsAtDifferentKeys": 40,
+            "bakRowsAtDifferentKeys": 40
+          },
+          "2019-08": {
+            "mirror": 86017,
+            "bak": 86014,
+            "common": 85969,
+            "mirrorOnly": 48,
+            "bakOnly": 45,
+            "differentResidualApiMonths": 41,
+            "mirrorRowsAtDifferentKeys": 41,
+            "bakRowsAtDifferentKeys": 41
+          },
+          "2019-09": {
+            "mirror": 87453,
+            "bak": 87619,
+            "common": 85247,
+            "mirrorOnly": 2206,
+            "bakOnly": 2372,
+            "differentResidualApiMonths": 2198,
+            "mirrorRowsAtDifferentKeys": 2198,
+            "bakRowsAtDifferentKeys": 2198
+          },
+          "2019-10": {
+            "mirror": 88441,
+            "bak": 88528,
+            "common": 86211,
+            "mirrorOnly": 2230,
+            "bakOnly": 2317,
+            "differentResidualApiMonths": 2221,
+            "mirrorRowsAtDifferentKeys": 2222,
+            "bakRowsAtDifferentKeys": 2221
+          },
+          "2019-11": {
+            "mirror": 87736,
+            "bak": 87834,
+            "common": 85498,
+            "mirrorOnly": 2238,
+            "bakOnly": 2336,
+            "differentResidualApiMonths": 2230,
+            "mirrorRowsAtDifferentKeys": 2230,
+            "bakRowsAtDifferentKeys": 2230
+          },
+          "2019-12": {
+            "mirror": 87740,
+            "bak": 87849,
+            "common": 85191,
+            "mirrorOnly": 2549,
+            "bakOnly": 2658,
+            "differentResidualApiMonths": 2537,
+            "mirrorRowsAtDifferentKeys": 2544,
+            "bakRowsAtDifferentKeys": 2541
+          }
+        }
+      },
+      "Injection": {
+        "sqlTable": {
+          "name": "2019CaliforniaOilAndGasWellMonthlyInjection",
+          "objectId": 635149308,
+          "allocation": 434,
+          "index": 256,
+          "rows": 515412,
+          "dataPages": 6699,
+          "columns": [
+            "ReportType",
+            "APINumber",
+            "FieldCode",
+            "AreaCode",
+            "PoolCode",
+            "WellTypeCode",
+            "InjectionDate",
+            "InjectionStatus",
+            "GasAirInjected",
+            "SteamWaterInjected",
+            "DaysInjecting",
+            "SurfaceInjectionPressure",
+            "CasingInjectionPressure",
+            "WaterSource",
+            "WaterKind",
+            "ReportedOrEstimated"
+          ]
+        },
+        "mirrorFile": "CSV_2019_CaliforniaOilAndGasWellMonthlyInjection.csv",
+        "mirrorSha256": "fd66ab27e7de8ae8c4f89967fe962e1c90286368ebb033eaaace5cd8dd072ff9",
+        "mirrorCheckedUtc": "2026-12-31T23:20:41.019807+00:00",
+        "counts": {
+          "mirror": 515226,
+          "bak": 515412,
+          "common": 512828,
+          "mirrorOnly": 2398,
+          "bakOnly": 2584,
+          "differentResidualApiMonths": 2315,
+          "mirrorRowsAtDifferentKeys": 2315,
+          "bakRowsAtDifferentKeys": 2318
+        },
+        "distinctApis": {
+          "mirror": 44793,
+          "bak": 44836,
+          "common": 44789,
+          "mirrorOnly": 4,
+          "bakOnly": 47
+        },
+        "reportFlags": {
+          "mirror": {
+            "Estimated": 158933,
+            "Reported": 356293
+          },
+          "bak": {
+            "Estimated": 156665,
+            "Reported": 358747
+          },
+          "mirrorOnly": {
+            "Estimated": 2343,
+            "Reported": 55
+          },
+          "bakOnly": {
+            "Reported": 2509,
+            "Estimated": 75
+          }
+        },
+        "months": {
+          "2019-01": {
+            "mirror": 42261,
+            "bak": 42265,
+            "common": 42249,
+            "mirrorOnly": 12,
+            "bakOnly": 16,
+            "differentResidualApiMonths": 6,
+            "mirrorRowsAtDifferentKeys": 6,
+            "bakRowsAtDifferentKeys": 6
+          },
+          "2019-02": {
+            "mirror": 42922,
+            "bak": 42926,
+            "common": 42908,
+            "mirrorOnly": 14,
+            "bakOnly": 18,
+            "differentResidualApiMonths": 8,
+            "mirrorRowsAtDifferentKeys": 8,
+            "bakRowsAtDifferentKeys": 8
+          },
+          "2019-03": {
+            "mirror": 43839,
+            "bak": 43843,
+            "common": 43828,
+            "mirrorOnly": 11,
+            "bakOnly": 15,
+            "differentResidualApiMonths": 5,
+            "mirrorRowsAtDifferentKeys": 5,
+            "bakRowsAtDifferentKeys": 5
+          },
+          "2019-04": {
+            "mirror": 43045,
+            "bak": 43067,
+            "common": 42309,
+            "mirrorOnly": 736,
+            "bakOnly": 758,
+            "differentResidualApiMonths": 730,
+            "mirrorRowsAtDifferentKeys": 730,
+            "bakRowsAtDifferentKeys": 730
+          },
+          "2019-05": {
+            "mirror": 42749,
+            "bak": 42754,
+            "common": 42737,
+            "mirrorOnly": 12,
+            "bakOnly": 17,
+            "differentResidualApiMonths": 5,
+            "mirrorRowsAtDifferentKeys": 5,
+            "bakRowsAtDifferentKeys": 5
+          },
+          "2019-06": {
+            "mirror": 42970,
+            "bak": 42976,
+            "common": 42958,
+            "mirrorOnly": 12,
+            "bakOnly": 18,
+            "differentResidualApiMonths": 5,
+            "mirrorRowsAtDifferentKeys": 5,
+            "bakRowsAtDifferentKeys": 5
+          },
+          "2019-07": {
+            "mirror": 43061,
+            "bak": 43078,
+            "common": 43044,
+            "mirrorOnly": 17,
+            "bakOnly": 34,
+            "differentResidualApiMonths": 10,
+            "mirrorRowsAtDifferentKeys": 10,
+            "bakRowsAtDifferentKeys": 10
+          },
+          "2019-08": {
+            "mirror": 42601,
+            "bak": 42623,
+            "common": 41870,
+            "mirrorOnly": 731,
+            "bakOnly": 753,
+            "differentResidualApiMonths": 724,
+            "mirrorRowsAtDifferentKeys": 724,
+            "bakRowsAtDifferentKeys": 724
+          },
+          "2019-09": {
+            "mirror": 42477,
+            "bak": 42505,
+            "common": 41727,
+            "mirrorOnly": 750,
+            "bakOnly": 778,
+            "differentResidualApiMonths": 743,
+            "mirrorRowsAtDifferentKeys": 743,
+            "bakRowsAtDifferentKeys": 743
+          },
+          "2019-10": {
+            "mirror": 43179,
+            "bak": 43211,
+            "common": 43137,
+            "mirrorOnly": 42,
+            "bakOnly": 74,
+            "differentResidualApiMonths": 34,
+            "mirrorRowsAtDifferentKeys": 34,
+            "bakRowsAtDifferentKeys": 35
+          },
+          "2019-11": {
+            "mirror": 43008,
+            "bak": 43028,
+            "common": 42978,
+            "mirrorOnly": 30,
+            "bakOnly": 50,
+            "differentResidualApiMonths": 22,
+            "mirrorRowsAtDifferentKeys": 22,
+            "bakRowsAtDifferentKeys": 23
+          },
+          "2019-12": {
+            "mirror": 43114,
+            "bak": 43136,
+            "common": 43083,
+            "mirrorOnly": 31,
+            "bakOnly": 53,
+            "differentResidualApiMonths": 23,
+            "mirrorRowsAtDifferentKeys": 23,
+            "bakRowsAtDifferentKeys": 24
+          }
+        }
+      }
+    }
+  },
+  "differenceIndex": {
+    "file": "overlap-residuals.json",
+    "sha256": "fad4e5abf0638209bd906b1b899671096c91762d74d3a67d83eab18fa5d5004f"
+  }
+}

@@ -251,7 +251,7 @@ function renderDCA(container,series,title,isArea=false){
   }
  };
  const info=fold(host,'Coverage and decline method');
- note(info,'The public files start in January 2020. Earlier production is absent. Blank months are unknown. The chart includes CalGEM estimates, shown in amber. Separate streams retain their source units.');
+ note(info,'This WellSTAR analysis starts in January 2020. See Monthly records for the separate DOC archive. Blank months are unknown. The chart includes CalGEM estimates, shown in amber. Separate streams retain their source units.');
  note(info,'The fit uses positive volumes divided by calendar days in September 2023 through August 2026. It requires at least 30 of 36 positive months, a positive August anchor, a declining trend, R² of at least 0.50 and 5–80% effective annual decline.');
  note(info,'The P90 case uses exponential decline. P50 uses the modified Arps fit when b is at most 1.5, the fit converges and R² improves by at least 0.02. A 5% effective annual decline floor applies. Otherwise P50 uses exponential decline.');
  note(info,'EUR combines the available cumulative volume through August 2026 and a fixed forecast horizon. The P50 and P90 labels identify screening cases. They give no assurance of reserves or full-life recovery.');
