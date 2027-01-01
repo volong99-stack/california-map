@@ -22,7 +22,7 @@ function ramp(t){
 // Value bands of the 2D map. No colors live here: a position (0-1) on a layer's existing scale moves to the center of
 // its band, one of 8 equal-width steps, and the layer's own ramp supplies the color there.
 const NMMap2DBands=window.NMMap2DBands=Object.freeze({COUNT:8,
-  on:()=>true,
+  on:()=>$('m2ColorTransitions').value==='8',
   index:t=>Math.max(0,Math.min(7,Math.floor(8*t))),
   center:i=>(i+.5)/8,
   gradient:colorAt=>"linear-gradient(90deg,"+Array.from({length:8},(_,i)=>colorAt((i+.5)/8)+" "+i*12.5+"% "+(i+1)*12.5+"%").join(",")+")"});

@@ -1,68 +1,122 @@
 "use strict";
-function refresh(){
- clearCard();filters();scaleGrid();draw();page=0;showList();save()
-}
-function togglePick(id){if(picked.has(id))picked.delete(id);else picked.add(id);if(!picked.size)$('nmPickedOnly').checked=false;filters();draw();save();showList()}
-function syncSize(){const s=NMPointSize.getScale();$('ptSizeRange').value=s;$('ptSizeVal').textContent=s.toFixed(1)+'×';draw()}
-$('ptSizeRange').oninput=e=>NMPointSize.setScale(e.target.value);
-$('ptSizeInc').onclick=()=>NMPointSize.step(.1);$('ptSizeDec').onclick=()=>NMPointSize.step(-.1);
-window.addEventListener('nm-point-size-change',syncSize);
-$('startupRank').onclick=()=>openList('layers','startup');
-$('idleRank').onclick=()=>openList('screen','idle');
-$('areaList').onclick=()=>openList('layers','reported');
-$('menu').onclick=()=>$('side').classList.toggle('mobile');
-$('home').onclick=()=>{clearCard();closeList();map.fitBounds([[32.40,-124.55],[42.08,-114.1]],{padding:[18,18]})};
-$('nmResetSettings').onclick=()=>{ready=false;NMPointSize.reset();try{localStorage.setItem(key,JSON.stringify({manual}))}catch(e){}location.reload()};
-$('nmPickedClear').onclick=()=>{picked.clear();$('nmPickedOnly').checked=false;refresh()};
-$('nmPickedExport').onclick=()=>toCSV('My-wells',filtered.filter(r=>picked.has(r.id)));
-$('nmPickedToggle').onclick=()=>{let v=$('nmPickedList').hidden;$('nmPickedList').hidden=!v;$('nmPickedToggle').textContent=v?'Close':'Open';$('nmPickedToggle').setAttribute('aria-expanded',v)};
-$('restore').onclick=()=>{hidden.clear();refresh()};
-$('areaCounty').onclick=async()=>{let n=$('fCounty').value;if(!n||!isOn('well'))return;let c=visible('county').find(r=>r.name===n);
- if(c)return select(c);
- if(areas['county:'+n]){
-  clearCard();let t=cardToken;card.hidden=false;fold(card,false);$('cardTitle').textContent='WellSTAR reporting area · '+n;
-  await script('areas/'+areas['county:'+n][4]+'.js');if(cardToken===t)renderDCA($('dca-box'),CA_AREAS['county:'+n],n,true)
+function legendModel(){
+ const out=[],add=(id,title,entries,breaks)=>{if(entries.length)out.push({id,title,entries,breaks})};
+ const owner=map.hasLayer(ownBase);$('map').classList.toggle('nm-own-basemap',owner);
+ add('ownership','Surface ownership (BLM SMA)'+(owner?' · basemap':''),agencyCats.filter(([k])=>ownerOn(k)).map(([k,label,color])=>({label,color})));
+ if(isOn('production')&&gridMax>0){
+  const at=t=>fmt(Math.expm1(Math.log1p(gridMin)+t*(Math.log1p(gridMax)-Math.log1p(gridMin))));
+  const a=NMMap2DBands.on()?Array.from({length:8},(_,i)=>({label:'≈ '+at(i/8)+' – '+at((i+1)/8)+(i===0?' (from min)':i===7?' (to max)':''),color:ramp((i+.5)/8)})):[0,.25,.5,.75,1].map(t=>({label:'≈ '+at(t),color:ramp(t)}));
+  add('production','Production cells · '+$('metric').selectedOptions[0].text+' · log scale',[...a,{label:'No supported value (unshaded)',color:'#e8e2d4'}],a.map(e=>e.label));
  }
+ if(isOn('well')){
+  const entries=Object.entries(wc).filter(([k])=>sw.choice('status',k==='Canceled'?'Cancelled':k)).map(([label,color])=>({label,color,kind:'dot'}));
+  if(entries.length)entries.push({label:'Black ring = injection / disposal',color:'#fff',kind:'dot',ring:true});
+  if($('lyBottomHole').checked&&manual.length)entries.push({label:'◇ Bottom hole + direction',color:'#3b2f8f',kind:'line'});
+  add('wells','WellSTAR wells · status',entries);
+ }
+ for(const k of ['facilities','field','permits'])if(isOn(k))add(k,names[k],[{label:names[k],color:colors[k],kind:k==='field'?'box':'dot'}]);
+ add('cases','Leases & agreements',blmKeys.filter(k=>isOn(k)&&visible(k).length).map(k=>({label:names[k],color:colors[k]})));
+ if(isOn('county'))add('county','Boundaries',[{label:'County boundary',kind:'line',color:'#444'}]);
+ return out;
+}
+function refresh(){clearCard(false);stopHover();filters();scaleGrid();draw();page=0;showList();save()}
+function setPickedMode(on){$('nmPickedOnly').checked=on&&picked.size>0;$('nmMatchWells').checked=false;isolated=null}
+function togglePick(id){
+ if(picked.has(id)){picked.delete(id);if(!picked.size)setPickedMode(false)}
+ else{picked.add(id);setPickedMode(true)}
+ filters();draw();showList();save();
+}
+async function nmSelectArea(bounds){
+ const wells=filtered.filter(r=>bounds.contains([r.y,r.x]));
+ for(const r of wells)picked.add(r.id);
+ if(wells.length){setPickedMode(true);refresh()}
+ const cases=await window.CAFederal?.selectInBounds(bounds);
+ $('status').textContent='Area selection: '+fmt(wells.length)+' wells, '+fmt(cases?.found||0)+' leases / cases from the layers that are on.';
+}
+function syncSize(){const s=NMPointSize.getScale();$('ptSizeRange').value=s;$('ptSizeVal').textContent=s.toFixed(1)+'×';if(ready)draw()}
+$('ptSizeRange').oninput=e=>NMPointSize.setScale(e.target.value);
+$('ptSizeInc').onclick=()=>NMPointSize.step(.2);$('ptSizeDec').onclick=()=>NMPointSize.step(-.2);
+window.addEventListener('nm-point-size-change',syncSize);
+$('nmResetSettings').onclick=()=>{
+ ready=false;
+ try{
+  const saved={picked:[...picked],cases:{picked:pref.cases?.picked||[]}};
+  localStorage.setItem(key,JSON.stringify(saved));localStorage.removeItem('ca_point_size_scale_v1');
+  if(!NMMapStates.map2d.reset({wells:['picked'],cases:['picked']},{}))throw Error('Storage unavailable');
+  location.reload();
+ }catch(e){ready=true;status('Not reset · browser storage is unavailable.')}
 };
-$('mw-add').onclick=()=>{$('manual').hidden=!$('manual').hidden};
-$('manual').onsubmit=async e=>{
- e.preventDefault();const path=$('mpath').value.trim().split(/\n/).filter(Boolean).map(l=>l.split(',').map(Number));
- if(path.some(p=>p.length!==2||!p.every(Number.isFinite)||p[0]<32||p[0]>43||p[1]<-126||p[1]>-113)){status('Enter valid California latitude, longitude pairs.');return}
- const r={id:'LOCAL-'+Date.now(),local:true,layer:'well',name:$('mname').value.trim(),x:+$('mlon').value,y:+$('mlat').value,path,status:'Local',type:'Local',operator:'Local entry'};
- if(!isOn('well')){$('lyWells').checked=true;await update()}
- if(!db.well)await obtain('well');manual.push(r);db.well.push(r);apiMap.set(r.id,r);
- $('manual').reset();$('manual').hidden=true;refresh();if(filtered.includes(r))select(r);else status('Local well saved outside active filters.')
-};
-$('q').oninput=delay(refresh);$('qClear').onclick=()=>{$('q').value='';$('nmMatchWells').checked=false;refresh()};
+$('nmPickedClear').onclick=()=>{picked.clear();setPickedMode(false);refresh()};
+$('nmPickedExport').onclick=()=>toCSV('My-wells',myRows());
+function pickedOpen(v){$('nmPickedList').hidden=!v;$('nmPickedToggle').textContent=v?'Close':'Open';$('nmPickedToggle').setAttribute('aria-expanded',v)}
+$('nmPickedToggle').onclick=()=>{pickedOpen($('nmPickedList').hidden);save()};
+$('nmHiddenWellsRestore').onclick=()=>{hidden.clear();refresh()};
+$('nmShowAllWells').onclick=()=>{setPickedMode(false);refresh()};
+$('areaCounty').onclick=()=>{if(!$('areaCounty').disabled){$('areaAuto').checked=true;save();window.CAAnalytics?.county()}};
+$('q').oninput=delay(refresh);$('qClear').onclick=()=>{$('q').value='';$('nmMatchWells').checked=false;refresh();$('q').focus()};
 $('clearWellDates').onclick=()=>{$('fWellFrom').value=$('fWellTo').value='';refresh()};
-$('side').addEventListener('click',e=>{let b=e.target.closest('[data-well]');if(b)select(apiMap.get(b.dataset.well));if(e.target.id==='browseSearch')openList('layers','well',$('q').value)});
-$('side').addEventListener('change',async e=>{
- const id=e.target.id;
- if(e.target.dataset.pick){togglePick(e.target.dataset.pick);return}
- if(!id||id==='q'||id==='ptSizeRange'||e.target.closest('form'))return;
- if(id==='fTwp'){secs();if(isOn('production')&&towns[e.target.value])go(towns[e.target.value])}
- if(id==='fSec'&&e.target.value&&isOn('section')){const r=db.section.find(r=>r.name===$('fTwp').value+' '+e.target.value);if(r)go(r)}
- if(Object.values(ids).includes(id)||['section','township'].includes(id)||id.startsWith('own')){
-  save();await update()
- }else refresh()
+$('side').addEventListener('click',e=>{
+ const b=e.target.closest('[data-well],[data-well-pick],[data-wpage]');
+ if(b?.closest('#results,#nmPickedList')){
+  if(b.dataset.wellPick){togglePick(b.dataset.wellPick);return}
+  if(b.dataset.wpage){wellPage+=Number(b.dataset.wpage);renderPicked();return}
+  const r=apiMap.get(b.dataset.well);
+  if(!canSelect(r)){$('status').textContent='This well is hidden or isolated. Restore hidden wells or choose Show all wells.';return}
+  $('results').replaceChildren();select(r);return;
+ }
+ if(e.target.id==='browseSearch')openList('layers','well',$('q').value);
+ if(e.target.id==='addMatches'||e.target.id==='removeMatches'){
+  const add=e.target.id==='addMatches';for(const r of searched)add?picked.add(r.id):picked.delete(r.id);
+  if(add||!picked.size)setPickedMode(add);refresh();
+ }
 });
-for(const d of document.querySelectorAll('#side details'))d.addEventListener('toggle',save);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!card.hidden)clearCard();else if(!panel.hidden)closeList();else $('side').classList.remove('mobile')}});
+for(const el of [$('q'),$('results')])el.addEventListener('keydown',e=>{
+ const buttons=[...$('results').querySelectorAll('button')];if(e.key==='Escape'){$('results').replaceChildren();$('q').focus();return}
+ if(buttons.length&&(e.key==='Enter'&&e.target===$('q')||['ArrowUp','ArrowDown'].includes(e.key))){e.preventDefault();const i=buttons.indexOf(e.target)+(e.key==='ArrowUp'?-1:1);(i<0?$('q'):buttons[Math.min(i,buttons.length-1)]).focus()}
+});
+$('side').addEventListener('change',async e=>{
+ const el=e.target,id=el.id;
+ if(el.dataset.wellToggle){el.checked?hidden.delete(el.dataset.wellToggle):hidden.add(el.dataset.wellToggle);refresh();return}
+ if(!id||el.closest(skipScope)||['q','ptSizeRange','pickFeature','spacingUnitsSearch','fmSearch','fmTableQuery','layerListQuery'].includes(id))return;
+ if(id==='fProducerOnly'&&el.checked)$('fIdle').checked=true;
+ if(id==='fIdle'&&!el.checked)$('fProducerOnly').checked=false;
+ if(id==='nmMatchWells'){isolated=null;$('nmPickedOnly').checked=false}
+ if(id==='nmPickedOnly'){isolated=null;$('nmMatchWells').checked=false}
+ if(id==='fTwp'){secs();if(isOn('production')&&towns[el.value])go(towns[el.value])}
+ if(id==='fSec'&&el.value&&isOn('section')){const r=db.section.find(r=>r.name===$('fTwp').value+' '+el.value);if(r)go(r)}
+ if(id.startsWith('ly')||['section','township'].includes(id)||id.startsWith('own')||id==='fCounty'&&!db.well){save();await update()}else refresh()
+});
+for(const d of document.querySelectorAll('#side details[id]'))d.addEventListener('toggle',save);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!card.hidden)clearCard()});
+$('spacingUnitsSearch').oninput=()=>{$('spacingUnitsResults').textContent=$('spacingUnitsSearch').value?'CHECK · No California spacing-unit dataset to search.':''};
+function oseSync(){
+ const on=$('oseOn').checked;
+ for(const id of ['oseCounty','oseQ','oseFind','oseClear'])$(id).disabled=!on;
+ $('oseResult').textContent=on?'CHECK · No California diversion data.':'Layer off.';
+ $('nmActiveEvidence').textContent=on?'OSE water diversions · CHECK · No California coverage.':'Evidence overlays off.';
+ window.CAEngineering?.sync();pref.ose={on,q:$('oseQ').value,counties:Array.from($('oseCounty').selectedOptions,o=>o.value)};save()
+}
+$('oseFind').onclick=$('oseOn').onchange=$('oseCounty').onchange=$('oseQ').oninput=oseSync;
+$('oseClear').onclick=()=>{$('oseQ').value='';oseSync()};
+window.addEventListener('offline',()=>{if(!map.hasLayer(ownBase)){map.removeLayer(baseStreet);map.removeLayer(baseSat);nmNoBasemap.addTo(map)}});
 $('methods').innerHTML='<p>'+link('WellSTAR wells','https://gis.conservation.ca.gov/server/rest/services/WellSTAR/Wells/MapServer/0')+' · '+link('Fields','https://gis.conservation.ca.gov/server/rest/services/CalGEM/Admin_Bounds/MapServer/0')+' · '+link('BLM PLSS','https://gis.blm.gov/natlplss/rest/services/Cadastral/BLM_Natl_PLSS_CadNSDI/MapServer')+' · '+link('ONRR reference lists','https://onrr-frontend.app.cloud.gov/references/reference-lists')+' · '+link('Pull and coverage notes','sources.html')+'</p>'+
  '<p>January 2020 onward. August 2026 is the screening month. Later reporting is incomplete. Unreported volume is unknown. Grid shading uses non-directional survey keys and eight equal steps on the log scale. Zoom in for section lines and labels.</p>'+
  '<p>Use No producing to inspect authorized federal records and CHECK listings. Only reported, qualifying non-directional production can support direct credit. A CA requires its own formation. A producing agreement can hold leases committed through ONRR. Estimated ends use 10 years for leases and 2 for CAs after MLRS and ONRR dates.</p>'+
  '<p>CA primary-term protection applies to committed leases. Qualifying elimination extensions under 43 CFR 3107.40 are automatic. Unverified elimination dates need CHECK. Review the register before relying on any result.</p>';
+
 async function boot(){
- restoreInputs();
- if(pref.open)for(let d of document.querySelectorAll('#side details'))d.open=pref.open.includes(d.id);
- if(pref.base){[baseStreet,baseSat,nmNoBasemap].forEach(layer=>map.removeLayer(layer));({sat:baseSat,none:nmNoBasemap,street:baseStreet})[pref.base].addTo(map)}
- if(pref.camera)map.setView(pref.camera.slice(0,2),pref.camera[2]);
  $('side').inert=true;
- await Promise.all([obtain('areas'),obtain('jurisdiction')]);
+ restoreInputs();pickedOpen(pref.pickedOpen!==false);
+ if(pref.open)for(const d of document.querySelectorAll('#side details[id]'))if(!d.closest('#nmCasePick,#startupRankBody,#areaPanel,#dca-box,#autofit-box,#autofit-county'))d.open=pref.open.includes(d.id);
+ if(pref.base){[baseStreet,baseSat,nmNoBasemap,ownBase].forEach(layer=>map.removeLayer(layer));({ownership:ownBase,sat:baseSat,none:nmNoBasemap,street:baseStreet})[pref.base]?.addTo(map)}
+ map.invalidateSize({pan:false});if(pref.camera)map.setView(pref.camera.slice(0,2),pref.camera[2]);
+ else map.fitBounds([[32.4,-124.55],[42.08,-114.1]],{padding:[18,18]});
+ await Promise.all([obtain('areas'),obtain('jurisdiction'),obtain('county')]);
  const js={};for(const [,j] of Object.values(jurisdiction))js[j]=(js[j]||0)+1;
  choice('juris',js,'All jurisdictions');await obtain('township');
- setOptions('fTwp',[['','All townships'],...Object.keys(towns).sort().map(k=>[k,k])]);restoreInputs();secs();restoreInputs();
- await update();ready=true;$('side').inert=false;syncSize();save();
+ setOptions('oseCounty',db.county.map(r=>[r.name,r.name]).sort());for(const o of $('oseCounty').options)o.selected=!pref.ose||pref.ose.counties.includes(o.value);
+ $('oseOn').checked=!!pref.ose?.on;$('oseQ').value=pref.ose?.q||'';oseSync();
+ setOptions('fTwp',[['','Select township…'],...Object.keys(towns).sort().map(k=>[k,k])]);restoreInputs();secs();restoreInputs();
+ await update();ready=true;window.CAGeology?.ready();$('side').inert=false;syncSize();save();
 }
 boot().catch(e=>{status('Layer loading failed. '+e.message);throw e});
-

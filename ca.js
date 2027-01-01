@@ -11,18 +11,45 @@ const names={well:'Wells',permits:'Permits / notices',facilities:'Facilities',fi
 const fed=['Lease','CA','Unit','PA'],extra=['row','materials','nonenergy','acquisitions','lua','claims','geothermal','plans','notices'];
 const colors={well:'#10574f',facilities:'#984784',permits:'#0c8299',field:'#af6f12',county:'#50636d',Lease:'#a43133',CA:'#126241',Unit:'#804fa1',PA:'#387bab',production:'#2171b5',surface:'#7c6a38',section:'#335b79',township:'#335b79',...Object.fromEntries(extra.map((k,i)=>[k,['#935438','#6656a5','#586b26','#ac5f87','#36557f','#9c7328','#c04539','#24876d','#416086'][i]]))};
 const wc={Active:'#178055',Idle:'#e28312',Canceled:'#9e5267',New:'#078bcc',Plugged:'#626979',PluggedOnly:'#48576c',NotCalGEMJurisdiction:'#87529a',Unknown:'#8e837e',Local:'#cf2b5e'};
-const ownership={'Federal':'#d6b553','State':'#5096d3','Tribal / BIA':'#a071aa','Private / unknown':'#989487','Local':'#689e5c','Undetermined':'#7e8b91'};
-const ids={well:'lyWells',field:'lyFields',permits:'lyPermits',facilities:'lyFacilities',Lease:'lyLeases',CA:'lyAgree',Unit:'lyUnits',PA:'lyPA',county:'lyCounty',production:'lyProduction',labels:'lyPlssLabels',surface:'lySurface'};
-const primary=Object.keys(ids);
-for(const k of extra)ids[k]='ly'+k;
-const totals={well:M.rows,field:516,facilities:23012,permits:8538,county:58,Lease:367,CA:30,Unit:29,PA:13,surface:303,claims:29426,row:9899,geothermal:67,materials:237,nonenergy:32,acquisitions:5808,lua:649,plans:192,notices:99};
-const init=['field','Lease','CA','Unit','PA','county','production','labels'];
-function switches(keys){return keys.map(k=>'<label class="row"><input type="checkbox" id="'+ids[k]+'" '+(init.includes(k)?'checked':'')+'><i class="dot" style="background:'+(colors[k]||'#65788e')+'"></i>'+names[k]+'<small>'+(totals[k]?fmt(totals[k]):'')+'</small></label>').join('')}
-$('mainlayers').innerHTML=switches(primary);
-$('otherlayers').innerHTML=switches(extra);
-$('owners').innerHTML=Object.keys(ownership).map((s,i)=>'<label class="row"><input id="own'+i+'" type="checkbox" checked><i class="dot" style="background:'+ownership[s]+'"></i>'+s+'</label>').join('');
-const grid=()=>$('section').checked?'section':'township';
-const isOn=k=>k==='reported'?$('lyProduction').checked:k==='section'||k==='township'?grid()===k&&$('lyProduction').checked:!!$(ids[k])?.checked;
+Object.assign(names,{section:'Section grid',township:'Township grid',agreements:'Agreements',production:'Production (gridded cells)',well:'WellSTAR wells',facilities:'WellSTAR facilities'});
+Object.assign(colors,{Lease:'#7a3b06',CA:'#d95f02',Unit:'#2166ac',PA:'#0b6e6e',row:'#d48806',materials:'#a0512d',nonenergy:'#e7298a',acquisitions:'#1b9e77',lua:'#7570b3',claims:'#e6ab02',geothermal:'#d95f02',plans:'#66a61e',county:'#444'});
+Object.assign(wc,{Active:'#1a9850',New:'#2b7bbb',Canceled:'#c9c9c9',Plugged:'#8c8c8c',PluggedOnly:'#542788'});
+window.caWellColor=v=>wc[v==='Cancelled'?'Canceled':v];
+const agencyCats=[['BLM','BLM','#e9c535'],['State','State','#4f8fd0'],['Private','Private','#a89f8e'],['USFS','USFS (Forest Service)','#4c9a46'],['NPS','NPS (Park Service)','#8a63bd'],['DoD','DoD (Defense)','#d0577f'],['USBR','USBR (Reclamation)','#e0862a'],['Other federal','Other federal','#2b8c8c'],['BIA','Tribal / BIA','#a071aa'],['Local','Local','#689e5c'],['Undetermined','Undetermined','#7e8b91']];
+const ownership=Object.fromEntries(agencyCats.map(([k,n,c])=>[k,c]));
+const ownerKey=r=>['BLM','USFS','NPS','USBR','BIA'].includes(r.agency)?r.agency:['USAF','NAVY','ARMY','USMC','DOD','USACE'].includes(r.agency)?'DoD':r.category==='Private / unknown'?'Private':r.category==='Federal'?'Other federal':r.category;
+const ownId=k=>'ownCat-'+k.replaceAll(' ','-'),ownerOn=k=>!!$(ownId(k))?.checked;
+$('mcp-own-legend').innerHTML=agencyCats.map(([k,n,c])=>'<label class="row"><input type="checkbox" checked data-cat="'+k+'" id="'+ownId(k)+'"><i class="sw" style="background:'+c+'"></i>'+n+'</label>').join('')+'<div class="prov">Uncolored = no visible SMA polygon. Private includes unknown in the source. Surface management does not establish mineral ownership. <a href="sources.html" target="_blank">BLM SMA coverage</a></div>';
+const ownBase=L.layerGroup();nmLayersControl.addBaseLayer(ownBase,'Surface ownership (BLM SMA, plain background)');
+const ids={well:'lyWells',facilities:'lyFacilities',Lease:'lyLeases',CA:'lyAgree',Unit:'lyAgree',PA:'lyPA',row:'lyROW',materials:'lyMinMat',nonenergy:'lyNonEnergy',acquisitions:'lyAcq',lua:'lyLPE',claims:'lyMining',geothermal:'lyGeothermal',plans:'lyLocatable',notices:'lyNotices',county:'lyCounty',field:'lyFields',permits:'lyPermits',production:'lyProduction',labels:'lyPlssLabels',surface:null};
+const grid=()=>$('section').checked?'section':'township',blmKeys=[...fed,...extra];
+const isOn=k=>k==='surface'?agencyCats.some(([a])=>ownerOn(a)):k==='reported'?$('lyProduction').checked:k==='section'||k==='township'?grid()===k&&$('lyProduction').checked:k==='agreements'?isOn('CA')||isOn('Unit'):!!$(ids[k])?.checked&&(!blmKeys.includes(k)||nmBlm.on());
+const sw=NMSublayers;
+const nmWellSwitchSync=sw.panel($('nmWellSublayers'),['status','type','direction'],{context:'map2d',enabled:()=>isOn('well')||$('lyStartupRank').checked});
+const blmAt=document.createElement('div'),blmRows=[...new Set(blmKeys.map(k=>$(ids[k]).closest('label')))];
+blmRows[0].before(blmAt);
+const nmBlm=sw.group(blmAt,'BLM cases',blmRows,()=>update());
+const syncPanels=[nmWellSwitchSync];
+for(const [k,keys] of [['Lease',['leases']],['CA',['agreements','agkind']]]){
+ const h=document.createElement('div');$(ids[k]).closest('label').after(h);
+ syncPanels.push(sw.panel(h,keys,{context:'map2d',enabled:()=>isOn(k)}));
+}
+sw.watch(()=>update());
+const allowedCase=r=>r.layer==='Lease'?sw.choice('leases',r.disposition):['CA','Unit'].includes(r.layer)?sw.choice('agreements',r.disposition)&&sw.choice('agkind',r.layer==='CA'?'Communitization agreements':'Unit agreements'):true;
+const wellStatus=r=>r.status==='Canceled'?'Cancelled':r.status||'Local',wellDir=r=>r.directional==='Y'?'D':r.directional||'— not recorded —';
+const allowWell=r=>sw.allows(wellStatus(r),r.type,wellDir(r));
+function syncManual(){
+ const counts={};for(const r of manual)counts[wellStatus(r)]=(counts[wellStatus(r)]||0)+1;
+ if(!manual.length&&!sw.inventory.status.Local)return;
+ const added=[];
+ for(const [key,v,n] of [['type','Local',manual.length],['direction','— not recorded —',manual.length],['status','Local',counts.Local||0]]){
+  if(!Object.hasOwn(sw.inventory[key],v))added.push([key,v]);sw.inventory[key][v]=n;
+ }
+ for(const name of Object.keys(M.status))sw.inventory.status[name==='Canceled'?'Cancelled':name]=M.status[name]+(counts[name==='Canceled'?'Cancelled':name]||0);
+ sw.syncNew(added);
+}
+window.caManualChanged=syncManual;
+let isolated=pref.isolated||null,eligible=[],filteredSet=new Set(),wellPage=0;
 const db={},pending={},payloads={},apiMap=new Map(),caseMap=new Map(),permitsByAPI=new Map(),credited=new Map(),layers=()=>Object.keys(ids).filter(k=>isOn(k)&&!['labels','production'].includes(k)).concat(isOn('production')?[grid()]:[]);
 let filtered=[],searched=[],areas={},jurisdiction={},towns={},polyHits=[],pointHits=[],gridMin=0,gridMax=0,hover=null,nmAngleClick=null,nmCoordinateClick=null;
 function CAdata(k,b64){
@@ -68,11 +95,13 @@ async function obtain(k){
      const a=batch[i],r={};for(let j=0;j<a.length;j++)r[M.columns[j]]=a[j];
      r.layer='well';r.surface=jurisdiction[r.id]?.[0]||r.surface;r.jurisdiction=jurisdiction[r.id]?.[1]||'CHECK · minerals unresolved';
      r.idle=r.zeroMonths>3&&['Active','Idle'].includes(r.status);
+     r.producerIdle=r.idle&&['Oil & Gas','Gas','Dry Gas','Liquefied Gas'].includes(r.type);
+     r.geometrySource='WellSTAR surface only · CHECK · no surveyed, actual or proposed endpoint supplied';
      rows.push(r);apiMap.set(r.id,r);
     }
    }
    if(apiMap.size!==M.rows)throw Error('API index mismatch');
-   for(const r of manual){rows.push(r);apiMap.set(r.id,r)}
+   window.NMManualWells?.refreshStatus();for(const r of manual){rows.push(r);apiMap.set(r.id,r)}
    db.well=rows;
   }else if(k==='federal'){
    let all=await data(k);for(let f of fed)put(f,all.filter(r=>r.kind===f));
@@ -84,23 +113,32 @@ async function obtain(k){
 function choice(id,src,defaultName){
  setOptions(id,[['',defaultName],...Object.keys(src).sort().map(k=>[k,k+' ('+fmt(src[k])+')'])])
 }
-choice('fCounty',M.county,'All reporting areas');choice('fStatus',M.status,'Any status');choice('fType',M.type,'Any well type');choice('formation',M.pools,'All reported pools');
-const savedInputs=()=>Array.from(document.querySelectorAll('#side input[id],#side select[id]')).filter(el=>!el.closest('form')&&el.id!=='ptSizeRange');
+choice('fCounty',M.county,'All reporting areas');choice('fStatus',M.status,'Any status');choice('fType',M.type,'Any well type');choice('formation',M.pools,'All formations');
+const skipScope='form,#nm-reference-data,#nmIntegratedPanel,#ca-decline,#mw-editor,#nmCasePick,#nocap-panel,#startupRankPanel,#areaPanel,#dca-box,#ca-auto-fit,#autofit-county,#autofit-box,#activeLayerList,#nmPickedList,#results,#detail,#nmEvidenceCards';
+const savedInputs=()=>Array.from(document.querySelectorAll('#side input[id],#side select[id]')).filter(el=>!el.closest(skipScope)&&el.id!=='ptSizeRange');
 function restoreInputs(){for(const el of savedInputs()){let v=pref.values?.[el.id];if(v==null)continue;if(['radio','checkbox'].includes(el.type))el.checked=v;else if(el.tagName!=='SELECT'||[...el.options].some(o=>o.value===v))el.value=v}}
 function save(){
  if(!ready)return;
  pref.values=Object.fromEntries(savedInputs().map(el=>[el.id,['radio','checkbox'].includes(el.type)?el.checked:el.value]));
- Object.assign(pref,{manual,picked:[...picked],hidden:[...hidden],camera:[map.getCenter().lat,map.getCenter().lng,map.getZoom()],base:map.hasLayer(baseSat)?'sat':map.hasLayer(baseStreet)?'street':'none',open:[...document.querySelectorAll('#side details[open]')].map(d=>d.id)});
+ Object.assign(pref,{isolated,pickedOpen:!$('nmPickedList').hidden,picked:[...picked],hidden:[...hidden],camera:[map.getCenter().lat,map.getCenter().lng,map.getZoom()],base:map.hasLayer(ownBase)?'ownership':map.hasLayer(baseSat)?'sat':map.hasLayer(baseStreet)?'street':'none',open:[...document.querySelectorAll('#side details[id][open]')].map(d=>d.id)});
  try{localStorage.setItem(key,JSON.stringify(pref))}catch(e){status('Browser storage full. Export your list before leaving.')}
 }
 function secs(){setOptions('fSec',[['','Any section'],...Array.from({length:36},(_,i)=>[String(i+1).padStart(2,'0'),String(i+1)])]);$('fSec').disabled=!$('fTwp').value}
 function counts(){
- $('startupRank').disabled=$('idleRank').disabled=!isOn('well');$('areaList').disabled=!isOn('production');
  $('fTwp').disabled=!isOn('production')&&!isOn('well');$('fSec').disabled=$('fTwp').disabled||!$('fTwp').value;
- $('nmPickedExport').disabled=!isOn('well')||!filtered.some(r=>picked.has(r.id));
- $('layersOnList').innerHTML=layers().map(k=>'<div>'+names[k]+' · '+fmt(visible(k).length)+'</div>').join('')||'All layers off';
- $('areaCounty').disabled=!$('fCounty').value||!isOn('well')||!areas['county:'+$('fCounty').value];
- $('restore').hidden=!hidden.size||!isOn('well');$('restore').textContent='Restore hidden wells ('+hidden.size+')';
+ const county=$('fCounty').value;
+ $('areaCounty').disabled=!county||!areas['county:'+county];
+ $('areaCounty').textContent=county?'Analyze '+county:'Select a county above to analyze it';
+ $('nmHiddenWellsRestore').hidden=!hidden.size;$('nmHiddenWellsRestore').textContent='Hidden wells ('+fmt(hidden.size)+') - restore all';
+ $('nmWellIsolation').hidden=!isolated&&!$('nmMatchWells').checked&&!$('nmPickedOnly').checked;
+ $('nmIsolateCount').textContent='Showing only - '+fmt(filtered.length)+' wells';
+ $('idleCount').textContent=$('fIdle').checked?fmt(filtered.length)+' visible idle wells':'';
+ $('spudCount').textContent=$('fSpud').value?fmt(filtered.length)+' visible wells in window':'';
+ $('bhNote').hidden=!$('lyBottomHole').checked;
+ $('spacingUnitsControls').hidden=!$('lySpacingUnits').checked;
+ $('stateLeasesNote').classList.toggle('note',$('lyStateLeases').checked);
+ $('wellDateSource').hidden=$('fWellDate').value!=='apd';
+ $('wellDateSource').textContent='CHECK · WellSTAR latest approved notice is a proxy. A notice is not necessarily a drilling permit.';
 }
 function api8(val){
  const d=String(val).replace(/[\s.\-]/g,'');if(!/^\d+$/.test(d))return '';
@@ -113,7 +151,7 @@ function contains(r,q){
  if(!q)return true;
  if(r.layer==='well'){
   const a=api8(q);if(a&&apiMap.has(a))return r.id===a;
-  return [r.id,r.name,r.lease,r.operator,r.field,r.code,r.town,r.type,r.status,r.jurisdiction,r.county].some(v=>v&&v.toLowerCase().includes(q))||r.points?.some(p=>p.some(v=>String(v).toLowerCase().includes(q)))||(isOn('permits')&&permitsByAPI.get(r.id)?.some(p=>p.id.includes(q)));
+  return [r.manual?.api,r.manual?.apd,r.manual?.pool,r.id,r.name,r.lease,r.operator,r.field,r.code,r.town,r.type,r.status,r.jurisdiction,r.county].some(v=>v&&String(v).toLowerCase().includes(q))||r.points?.some(p=>p.some(v=>String(v).toLowerCase().includes(q)))||(isOn('permits')&&permitsByAPI.get(r.id)?.some(p=>p.id.includes(q)));
  }
  return Object.keys(r).some(k=>!['g','box','layer','url','links','via','overlaps','fallback','apis','reviewApis','parent'].includes(k)&&String(r[k]??'').toLowerCase().includes(q));
 }
@@ -123,43 +161,81 @@ function filters(){
  const dateField=$('fWellDate').value==='apd'?'permit':'spud',idle=$('fIdle').checked,cut=spud?new Date(Date.UTC(2026,11,31)-Number(spud)*86400000).toISOString().slice(0,10):'';
  $('fIdleBand').disabled=!idle;$('clearWellDates').disabled=!start&&!end;
  $('wellDateCount').textContent=(start||end)?'Inclusive dates. Undated records are excluded.':'All dates. Set either or both bounds, inclusive.';
- filtered=[];searched=[];
+ filtered=[];searched=[];eligible=[];syncManual();let undated=0;
+ if($('fStatus').dataset.for!==county){
+  const stats=county&&db.well?{}:M.status;
+  if(stats!==M.status)for(const r of db.well)if(r.county===county)stats[r.status]=(stats[r.status]||0)+1;
+  choice('fStatus',Object.fromEntries(Object.keys(M.status).map(s=>[s,stats[s]||0])),'Any status');$('fStatus').value=st;$('fStatus').dataset.for=county;
+ }
+
  if(isOn('well'))for(const r of db.well||[]){
-  if(juris&&juris!==r.jurisdiction||hidden.has(r.id)||only&&!picked.has(r.id)||county&&r.county!==county||st&&r.status!==st||type&&r.type!==type||town&&town!==r.town||sec&&sec!==r.section||cut&&(!r.spud||r.spud<cut||r.spud>'2026-12-31')||formation&&!r.points?.some(p=>p[4]===formation))continue;
-  if(idle&&(!r.idle||band==='4–6'&&r.zeroMonths>6||band==='7–12'&&(r.zeroMonths<7||r.zeroMonths>12)||band==='13–36'&&(r.zeroMonths<13||r.zeroMonths>36)||band==='37+'&&r.zeroMonths<37))continue;
+  if(!allowWell(r)||juris&&juris!==r.jurisdiction||county&&r.county!==county||st&&r.status!==st||type&&r.type!==type||town&&town!==r.town||sec&&sec!==r.section||cut&&(!r.spud||r.spud<cut||r.spud>'2026-12-31')||formation&&!r.points?.some(p=>p[4]===formation))continue;
+  if($('fProducerOnly').checked&&!r.producerIdle)continue;
+  if(idle&&(!r.idle||band==='4-6'&&r.zeroMonths>6||band==='7-12'&&(r.zeroMonths<7||r.zeroMonths>12)||band==='13-36'&&(r.zeroMonths<13||r.zeroMonths>36)||band==='>36'&&r.zeroMonths<37))continue;
+  if((start||end)&&!r[dateField])undated++;
   if((start||end)&&(!r[dateField]||start&&r[dateField]<start||end&&r[dateField]>end))continue;
-  if(q){if(contains(r,q))searched.push(r);else if(match)continue}
+  eligible.push(r);
+  if(q&&q.replaceAll('-','').length>=3){if(contains(r,q))searched.push(r);else if(match)continue}
+  if(hidden.has(r.id)||only&&!picked.has(r.id)||isolated&&isolated!==r.id)continue;
   filtered.push(r)
  }
- $('qClear').hidden=!q;
- $('status').textContent=!isOn('well')?'Turn on Wells to search or select wells.':q?fmt(searched.length)+' matching well'+(searched.length===1?'':'s')+' · '+fmt(filtered.length)+' shown':fmt(filtered.length)+' wells shown';
- $('results').innerHTML=searched.slice(0,40).map(wellButton).join('')+(searched.length>40?'<button id="browseSearch">Browse all matches</button>':'');
- $('q').disabled=$('nmMatchWells').disabled=!isOn('well');$('nmPickedCount').textContent='My wells ('+picked.size+')';
- for(const id of ['nmPickedOnly','nmPickedExport','nmPickedClear','nmPickedToggle'])$(id).disabled=!picked.size||!isOn('well');
- $('nmPickedList').innerHTML=isOn('well')?filtered.filter(r=>picked.has(r.id)).slice(0,100).map(wellButton).join(''):'';
- counts();
+ filteredSet=new Set(filtered);
+ if(start||end)$('wellDateCount').textContent=start&&end&&start>end?'CHECK · From is later than To.':fmt(filtered.length)+' shown · '+fmt(undated)+' without this date. Both limits inclusive.';
+ $('qClear').hidden=!q;$('q').disabled=$('nmMatchWells').disabled=!isOn('well');
+ $('status').textContent=!isOn('well')?'':q?fmt(searched.length)+' matching wells · '+fmt(filtered.length)+' shown':fmt(filtered.length)+' wells shown';
+ $('results').innerHTML=!isOn('well')||q.replaceAll('-','').length<3?'':searched.length?
+ '<div class="nm-search-heading">WellSTAR wells · API, name or operator</div><button id="addMatches" class="nm-pick nm-pick-all">Add all matching ('+fmt(searched.length)+')</button><button id="removeMatches" class="nm-pick nm-pick-all">Remove all matching</button>'+searched.slice(0,40).map(wellButton).join('')+(searched.length>40?'<button class="nm-pick" id="browseSearch">Browse all matches</button>':''):'<div class="muted">No matching wells.</div>';
+ renderPicked();counts();window.CAAnalytics?.sync();window.CAFederal?.refresh();window.CAEngineering?.sync();window.CAGeology?.sync();
 }
-function wellButton(r){return '<div class="nm-well-row"><label><input type="checkbox" data-pick="'+esc(r.id)+'" aria-label="Pick '+esc(r.id)+'" '+(picked.has(r.id)?'checked':'')+'></label><button class="res" data-well="'+esc(r.id)+'"><b>'+esc(r.id)+'</b> '+esc(r.name)+'<br>'+esc(r.operator)+'</button></div>'}
+function renderPicked(){
+ $('nmPickedCount').textContent='My wells ('+fmt(picked.size)+')';
+ for(const id of ['nmPickedOnly','nmPickedClear','nmPickedToggle','nmPickedExport'])$(id).disabled=!picked.size;
+ const rows=myRows();$('nmPickedExport').disabled=!rows.length;
+ const pages=Math.ceil(rows.length/100);wellPage=Math.min(wellPage,Math.max(0,pages-1));
+ $('nmPickedList').innerHTML=(pages>1?'<button data-wpage="-1" '+(!wellPage?'disabled':'')+'>Previous</button> '+(wellPage+1)+' / '+pages+' <button data-wpage="1" '+(wellPage+1===pages?'disabled':'')+'>Next</button>':'')+rows.slice(wellPage*100,wellPage*100+100).map(r=>'<div class="nm-picked-row"><button class="res" data-well="'+esc(r.id)+'"><b>'+esc(r.id)+'</b> '+esc(r.name)+'<span class="muted">'+esc(r.operator)+'</span></button><button class="nm-picked-x nm-pick" aria-label="Remove '+esc(r.id)+'" data-well-pick="'+esc(r.id)+'">×</button></div>').join('')+(picked.size>rows.length?'<div class="muted">'+fmt(picked.size-rows.length)+' saved wells outside visible layers or filters.</div>':'');
+}
+function myRows(){return Array.from(picked,api=>apiMap.get(api)).filter(r=>filteredSet.has(r))}
+function wellButton(r){return '<div class="nm-well-row"><label><input type="checkbox" data-well-toggle="'+esc(r.id)+'" aria-label="Show '+esc(r.id)+'" '+(!hidden.has(r.id)?'checked':'')+'></label><button class="res" data-well="'+esc(r.id)+'" data-api="'+esc(r.id)+'"><b>'+esc(r.id)+'</b> '+esc(r.name)+'<br>'+esc(r.operator)+'</button><button class="nm-pick '+(picked.has(r.id)?'is-picked':'')+'" data-well-pick="'+esc(r.id)+'">'+(picked.has(r.id)?'Remove':'Add')+'</button></div>'}
 function visible(k){
  if(!isOn(k))return [];
  if(k==='well')return filtered;
- if(k==='surface')return (db.surface||[]).filter(r=>$('own'+Object.keys(ownership).indexOf(r.category))?.checked);
+ if(k==='surface')return (db.surface||[]).filter(r=>ownerOn(ownerKey(r)));
+ if(k==='agreements')return [...visible('CA'),...visible('Unit')];
+ if(fed.includes(k))return (db[k]||[]).filter(allowedCase);
  return db[k]||[];
 }
-async function update(){
- let seq=++version;status('Loading visible layers…');
- clearCard();stopHover();filtered=[];pointHits=[];polyHits=[];draw();allRows=[];$('exportLayer').disabled=true;$('rows').replaceChildren();$('results').replaceChildren();$('nmPickedList').replaceChildren();
- await Promise.all(layers().map(obtain));
- if(seq!==version)return;
- filters();scaleGrid();draw();showList();save();status('Ready · '+fmt(M.rows)+' unique well APIs');
+function canSelect(r){
+ if(!r||!isOn(r.layer))return false;
+ if(r.layer==='well')return filteredSet.has(r);
+ if(r.layer==='surface')return ownerOn(ownerKey(r));
+ return allowedCase(r);
 }
+async function update(){
+ let seq=++version;status('Loading visible layers…');syncPanels.forEach(f=>f());
+ clearCard(false);stopHover();filtered=[];filteredSet.clear();searched=[];eligible=[];
+ window.CAFederal?.invalidate();window.CAAnalytics?.sync();pointHits=[];polyHits=[];allRows=[];$('exportLayer').disabled=true;
+ for(const id of ['layerRows','results','nmPickedList'])$(id).replaceChildren();
+ $('q').disabled=!isOn('well'); $('nmPickedExport').disabled=true;
+ const todo=layers().concat(isOn('labels')?[grid()]:[],[$('fCounty').value?'well':'township']);
+ if(todo.some(k=>!db[k]))draw();
+ await Promise.all(todo.map(obtain));
+ if(seq!==version)return;
+ filters();scaleGrid();draw();showList();save();status('');
+}
+function gridStats(r){
+ if(r.surveyNote)return;
+ const pool=$('formation').value,county=$('fCounty').value;
+ return (pool||county?CAGridPools[pool+'|'+county]:areas)?.[areaKey(r)];
+}
+const gridValue=(r,m)=>{const a=gridStats(r);let v=a?.[m];return m===1&&v!=null?v*92/3:v};
 function scaleGrid(){
  let lo=Infinity,hi=0,m=+$('metric').value;
- for(let r of db[grid()]||[]){let v=r.surveyNote?null:areas[areaKey(r)]?.[m];if(v>0){lo=Math.min(lo,v);hi=Math.max(hi,v)}}
+ for(let r of db[grid()]||[]){if(!r.oil&&!r.wells)continue;let v=gridValue(r,m);if(v>0){lo=Math.min(lo,v);hi=Math.max(hi,v)}}
  gridMin=lo===Infinity?0:lo;gridMax=hi;
  $('legLo').textContent=fmt(gridMin);$('legHi').textContent=fmt(gridMax);
- document.querySelector('.grad').style.background=NMMap2DBands.gradient(ramp);
- $('legMid').textContent='8 equal bands on log scale · non-directional wells';
+ document.querySelector('.grad').style.background=NMMap2DBands.on()?NMMap2DBands.gradient(ramp):'linear-gradient(90deg,'+[0,.25,.5,.75,1].map(ramp).join(',')+')';
+ $('legMid').hidden=!hi;$('legMid').textContent='Mid '+fmt(Math.expm1((Math.log1p(gridMin)+Math.log1p(gridMax))/2))+' (log scale)';
+ $('intervalNote').textContent=names[grid()]+' · WellSTAR · '+($('formation').value||'All formations')+' · Non-directional reporting keys. '+(!hi?'CHECK · No supported positive values for this selection.':'Blank cells have no supported value.');
 }
 const canvas=L.DomUtil.create('canvas','leaflet-zoom-hide',map.getPanes().overlayPane),ctx=canvas.getContext('2d');
 function draw(){
@@ -174,19 +250,20 @@ function draw(){
   if(!isOn(k)||!db[k])continue;
   let isGrid=k===grid(),line=colors[k],labels=[],idx=0;
   for(const r of visible(k)){
+   if(blmKeys.includes(k)&&window.CAFederal?.allowed(r)===false)continue;
    if(!r.box||r.box[0]>east||r.box[1]>north||r.box[2]<west||r.box[3]<south)continue;
-   let value=isGrid&&!r.surveyNote?areas[areaKey(r)]?.[metric]:null;
-   if(isGrid&&!value&&z<(k==='section'?10:7))continue;
+   let value=isGrid&&r.wells?gridValue(r,metric):null;
+   if(isGrid&&!value&&z<(k==='section'?10:7)&&selected!==r)continue;
    let path=new Path2D();
    for(const ring of r.g){if(!ring.length)continue;path.moveTo(px(ring[0][0]),py(ring[0][1]));for(let i=1;i<ring.length;i++)path.lineTo(px(ring[i][0]),py(ring[i][1]));path.closePath()}
    const chosen=selected===r,highlight=screenHighlight?.has(r);
-   const c=k==='surface'?ownership[r.category]:isGrid&&value>0?fillColor(value):line;
-   ctx.globalAlpha=chosen?.36:highlight?.34:isGrid?(value>0?.65:0):k==='county'?.045:k==='surface'?.26:k==='field'?.2:.16;ctx.fillStyle=chosen?'#ef5350':c;ctx.fill(path,'evenodd');
-   ctx.globalAlpha=1;ctx.lineWidth=chosen?3:highlight?2:isGrid?.55:k==='county'?1.1:1.3;
-   ctx.strokeStyle=chosen?'#d4242a':highlight?'#ef5924':isGrid?'#617d986b':k==='county'?'#50636d99':c;
+   const c=k==='surface'?ownership[ownerKey(r)]:isGrid&&value>0?fillColor(value):line;
+   ctx.globalAlpha=chosen?.36:highlight?.34:isGrid?(value>0?.65:0):k==='county'?0:k==='surface'?(map.hasLayer(ownBase)?.62:.42):k==='field'?.2:.16;ctx.fillStyle=chosen?'#ef5350':c;ctx.fill(path,'evenodd');
+   ctx.globalAlpha=1;ctx.lineWidth=chosen?3:highlight?2:isGrid?.55:k==='county'?2:k==='surface'?.6:1.3;
+   ctx.strokeStyle=chosen?'#d4242a':highlight?'#ef5924':isGrid?'#617d986b':k==='county'?'#444':c;
    if(!isGrid||z>=9||chosen)ctx.stroke(path);
    polyHits.push([r,path]);idx++;
-   if(k==='county'&&z>=5.5&&z<10||isGrid&&isOn('labels')&&z>=(k==='section'?12:9)||k==='field'&&z>=10){
+   if(k==='field'&&z>=10){
     let x=(px(r.box[0])+px(r.box[2]))/2,y=(py(r.box[1])+py(r.box[3]))/2;
     if(ctx.isPointInPath(path,x*dpr,y*dpr,'evenodd'))labels.push([k==='section'?r.name.split(' ').pop():r.name,x,y])
    }
@@ -195,43 +272,52 @@ function draw(){
   ctx.font='11px Segoe UI';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#ffffffcf';ctx.fillStyle='#344652';
   for(const [s,x,y] of labels){ctx.strokeText(s,x,y);ctx.fillText(s,x,y)}
  }
+ drawLabels(box,z,px,py);
  for(const k of ['facilities','permits','well']){
   if(!isOn(k))continue;
   const radius=(z<9?1.7:z<12?2.7:4.5)*size;
   const seen=new Set();
   for(const r of visible(k)){
-   if(r.x<west||r.x>east||r.y<south||r.y>north)continue;
+   if(!r.local&&(r.x<west||r.x>east||r.y<south||r.y>north))continue;
    let x=px(r.x),y=py(r.y),c=wc[r.status]||colors[k],chosen=r===selected||k==='well'&&picked.has(r.id),rad=chosen?radius+2:radius;
-   if(r.path?.length){
-    let a=x,b=y;
-    for(const [lat,lon] of r.path){
-     const X=px(lon),Y=py(lat),theta=Math.atan2(Y-b,X-a);
-     ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(X,Y);ctx.stroke();
-     ctx.save();ctx.translate(X,Y);ctx.rotate(theta);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-10,-4);ctx.lineTo(-10,4);ctx.closePath();ctx.fill();ctx.restore();
-     pointHits.push([r,X,Y,rad]);a=X;b=Y
-    }
-   }
+   if(r.local)window.NMManualUI?.drawPath(r,ctx,px,py,rad,z,pointHits);
    pointHits.push([r,x,y,rad]);seen.add(c);
    ctx.fillStyle=c;if(z<9&&!chosen)ctx.fillRect(x-rad/2,y-rad/2,rad,rad);
-   else{ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fill();if(chosen||z>=13){ctx.lineWidth=chosen?2:.6;ctx.strokeStyle=chosen?'#f72142':'white';ctx.stroke()}}
+   else{ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fill();if(chosen||z>=13||injector(r)){ctx.lineWidth=chosen?2:injector(r)?1.5:.6;ctx.strokeStyle=chosen?'#f72142':injector(r)?'#111':'white';ctx.stroke()}}
   }
   if(k==='well'){for(const [s,c] of Object.entries(wc))if(seen.has(c))keyitems.push([c,s])}
   else if(seen.size)keyitems.push([colors[k],names[k]])
  }
- $('mapkey').innerHTML=keyitems.map(([c,n])=>'<span><i style="background:'+c+'"></i>'+esc(n)+'</span>').join('');
+ window.NMMapExtras?.renderLegend();
+}
+function injector(r){return r.layer==='well'&&/disposal|inject|flood|pressure maintenance|cyclic steam/i.test(r.type)}
+function drawLabels(box,z,px,py){
+ canvas.dataset.labels='0';if(!isOn('labels'))return;
+ let count=0;
+ for(const k of ['township','section']){
+  if(k==='township'?z<(grid()==='section'?11:9):grid()!=='section'||z<12)continue;
+  ctx.font=k==='township'?'600 13px system-ui':'600 11px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#ffffffdf';ctx.fillStyle=k==='township'?'#7a1f1f':'#2b3440';
+  for(const r of db[k]||[]){if(!r.box)continue;const [x,y,X,Y]=r.box,lng=(x+X)/2,lat=(y+Y)/2;
+   if(lng<box.getWest()||lng>box.getEast()||lat<box.getSouth()||lat>box.getNorth())continue;
+   const label=k==='township'?r.name:z>=14?r.name.slice(0,-2)+'Sec '+r.name.slice(-2):r.name.split(' ').pop();
+   const l=px(lng),t=py(lat+(k==='township'&&z>=12?.012:0));ctx.strokeText(label,l,t);ctx.fillText(label,l,t);count++;
+  }
+ }
+ canvas.dataset.labels=String(count);
 }
 function hits(pt){
  const d=Math.min(2,devicePixelRatio||1),ans=[];
  for(let i=pointHits.length-1;i>=0;i--){let [r,x,y,radius]=pointHits[i];if(Math.abs(pt.x-x)<radius+3&&Math.abs(pt.y-y)<radius+3&&isOn(r.layer))ans.push(r)}
+ window.NMManualUI?.lineHits(pt,ans);
  for(let i=polyHits.length-1;i>=0;i--){let [r,path]=polyHits[i];if(isOn(r.layer)&&ctx.isPointInPath(path,pt.x*d,pt.y*d,'evenodd'))ans.push(r)}
- return ans
+ return [...new Set(ans)].filter(canSelect)
 }
 function gridAtPoint(ll){return hits(map.latLngToContainerPoint(ll)).find(r=>r.layer===grid())}
 let openTip;
 function stopHover(){clearTimeout(hover);if(openTip){openTip.remove();openTip=null}}
 map.on('moveend resize',()=>{stopHover();draw();save()});
-map.on('baselayerchange',save);
+map.on('baselayerchange',()=>{if(!ready)return;draw();showList();save()});
 map.on('mouseout movestart',stopHover);
-map.on('mousemove',e=>{stopHover();if(nmAngleClick||nmCoordinateClick)return;hover=setTimeout(()=>{let a=hits(e.containerPoint);if(a.length)openTip=L.tooltip({interactive:false,opacity:.96}).setLatLng(e.latlng).setContent(a.slice(0,4).map(r=>esc(names[r.layer]+' · '+(r.name||r.id))).join('<br>')+(a.length>4?'<br>+'+(a.length-4)+' more':'')).openOn(map)},220)});
-map.on('click',e=>{stopHover();if(nmAngleClick)return nmAngleClick(e.latlng);if(nmCoordinateClick)return nmCoordinateClick(e.latlng);let a=hits(e.containerPoint);if(a.length)select(a[0],false,a);else clearCard()});
+map.on('mousemove',e=>{stopHover();if(nmAreaArmed||nmAngleClick||nmCoordinateClick)return;hover=setTimeout(()=>{let a=hits(e.containerPoint);if(a.length)openTip=L.tooltip({interactive:false,opacity:.96}).setLatLng(e.latlng).setContent(a.slice(0,4).map(r=>esc(names[r.layer]+' · '+(r.name||r.id))).join('<br>')+(a.length>4?'<br>+'+(a.length-4)+' more':'')).openOn(map)},120)});
+map.on('click',e=>{stopHover();if(nmAngleClick)return nmAngleClick(e.latlng);if(nmCoordinateClick)return nmCoordinateClick(e.latlng);if(window.CAAnalytics?.rankClick(e))return;let a=hits(e.containerPoint);if(a.length)select(a[0],false,a,e.latlng);else blankPoint(e.latlng)});
 

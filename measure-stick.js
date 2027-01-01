@@ -324,7 +324,7 @@
 
   function placeAngle(ll) {
     if (points.length === 3) return;
-    if (window.NMClickPanelUI?.status().open) window.NMClickPanelUI.hide();
+    if (selected) clearCard();
     const key = ["ref", "vertex", "arm"][points.length];
     const grip = create("button", "nm-angle-handle", anglePane);
     const dot = create("div", "nm-angle-point", anglePane);

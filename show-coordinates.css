@@ -67,3 +67,6 @@
 .nm-coordinate-group span { grid-column: span 2; }
 .nm-coordinate-group:last-child span { grid-column: span 1; }
 .nm-coordinate-group b { display: block; color: #1c2733; font-size: 13px; }
+
+.nm-coordinate-readout { max-height:calc(100vh - 100px);overflow:auto;overscroll-behavior:contain }
+.nm-coordinate-readout strong { overflow-wrap:anywhere }

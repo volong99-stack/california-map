@@ -1,0 +1,21 @@
+#le-update{width:min(930px,95vw);max-height:90vh;background:#f8fbfc;color:#182f3b;border:1px solid #435a67;border-radius:12px;padding:1.1rem;box-shadow:0 14px 60px #1625318f;font:14px/1.4 system-ui}
+#le-update::backdrop{background:#0f2232ab}
+#le-update h2,#le-update h3{margin:.25rem 0;font-size:1.25rem}
+#le-update header,#le-update [data-strip]{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.6rem 0}
+#le-update header{justify-content:space-between}
+#le-update .rowbox{max-height:240px;overflow:auto;border:1px solid #bacad1}
+#le-update table{border-collapse:collapse;width:100%}
+#le-update th,#le-update td{padding:.4rem;text-align:left;border-bottom:1px solid #d4e1e6;overflow-wrap:anywhere}
+#le-update th{background:#e6eff3}
+#le-update button,#le-update input,#le-update select{font:inherit;color:#1b343f;background:#fff;border:1px solid #91a9b5;border-radius:5px;padding:.3rem}
+#le-update button:disabled{opacity:.55}
+#le-update .mark{background:#e6eff3;padding:.5rem;border-radius:5px}
+
+#le-update {box-sizing:border-box;overflow:auto}
+#le-update input[type=file]{max-width:100%}
+#le-update li {overflow-wrap:anywhere}
+#le-update [data-strip] label {min-width:0}
+#le-update button {cursor:pointer}
+#le-update button:disabled {cursor:default}
+#le-update table {font-size:12px}
+@media(max-width:600px){#le-update input,#le-update select,#le-update [data-strip] label {max-width:100%;box-sizing:border-box} #le-update table {min-width:660px}}

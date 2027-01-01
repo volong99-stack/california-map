@@ -1,4 +1,4 @@
-/* Geodesy for distance and angle measurements. All geometry is
+/* California PLSS footage calls on the bundled BLM section polygons. All geometry is
  * read-only. A mapped location is an estimate, especially at clipped edges. */
 (function (global) {
   "use strict";
@@ -79,5 +79,175 @@
     return null; // Near-antipodal coordinates have no reliable Vincenty solution.
   }
 
-  global.NMManualPLSS = {destination, legBetween, distanceFeet, feetPerDegree: scale};
+
+  function sectionKey({meridian,section,township,range}) {
+    const s=/^S?(\d{1,3})$/i.exec(section.trim());
+    const t=/^T?\s*(\d{1,3})(\.\d)?\s*([NS])$/i.exec(township.trim());
+    const r=/^R?\s*(\d{1,3})(\.\d)?\s*([EW])$/i.exec(range.trim());
+    if (!meridian || !s || !t || !r || !+s[1] || !+t[1] || !+r[1])
+      throw Error("Enter meridian, section, township and range with directions, e.g. MD, 18, 26S, 21E.");
+    const pad=v=>String(+v).padStart(2,"0");
+    const part=m=>pad(m[1])+(m[2]||"")+m[3].toUpperCase();
+    return [meridian,part(t),part(r),pad(s[1])].join(" ");
+  }
+  function covers(r,p) {
+    const [x,y,X,Y]=r.box;
+    if (p.lng<x||p.lat<y||p.lng>X||p.lat>Y) return false;
+    return r.g.reduce((hit,ring)=>inside(ring,p.lng,p.lat)!==hit,false);
+  }
+  function countyAt(point) {
+    return isOn("county")?visible("county").find(f=>covers(f,point))?.name||"":"";
+  }
+  function findSection(point) {
+    if (!isOn("section")) return null;
+    return visible("section").find(f=>covers(f,point));
+  }
+  function sectionName(point) {return findSection(point)?.name||""}
+  function byKey(key) {
+    if (!isOn("section")) return null;
+    return visible("section").find(f=>f.name===key);
+  }
+  function feature(row,county="") {
+    if (!row) return null;
+    const regular=row.id.slice(15,17)==="SN" && Number(row.name.split(" ").pop())>0;
+    return {properties:{key:row.name,county},geometry:row.surveyNote||!regular?null:{type:"Polygon",coordinates:row.g}};
+  }
+  function footage(value) {
+    if (!/^(?:\d+\.?\d*|\.\d+)$/.test(String(value).trim()) || !Number.isFinite(+value)) {
+      throw new Error("Enter both footage calls in feet, zero or greater.");
+    }
+    return +value;
+  }
+
+  // Select the four outer corners by diagonal extent. Preserve intermediate
+  // surveyed vertices on each side instead of assuming a square or a mile.
+  function sides(ring) {
+    const corners = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => {
+      let best = -Infinity, index;
+      ring.forEach(([x, y], i) => {
+        const score = a * x + b * y;
+        if (score > best) { best = score; index = i; }
+      });
+      return index;
+    });
+    if (new Set(corners).size !== 4) return null;
+    const edges = { N: [], E: [], S: [], W: [] };
+    const ordered = corners.slice().sort((a, b) => a - b);
+    for (let i = 0; i < 4; i++) {
+      const start = ordered[i], end = ordered[(i + 1) % 4];
+      const a = corners.indexOf(start), b = corners.indexOf(end);
+      const side = (a + 1) % 4 === b ? a : (b + 1) % 4 === a ? b : -1;
+      if (side < 0) return null;
+      for (let h = start; h !== end; h = (h + 1) % ring.length) {
+        edges["NESW"[side]].push([ring[h], ring[(h + 1) % ring.length]]);
+      }
+    }
+    return edges;
+  }
+
+  // Signed distance to the nearest point along a side, positive inward.
+  function offset(segments, x, y, axis, inward) {
+    let best = Infinity, sign;
+    for (const [[ax, ay], [bx, by]] of segments) {
+      const dx = bx - ax, dy = by - ay;
+      const u = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy);
+      const t = Math.max(0, Math.min(1, u || 0));
+      const ex = x - ax - t * dx, ey = y - ay - t * dy;
+      const d = Math.hypot(ex, ey);
+      if (d < best) { best = d; sign = inward * (axis === 0 ? ex : ey); }
+    }
+    return sign < 0 ? -best : best;
+  }
+  function inside(ring, x, y) {
+    let hit = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [a, b] = ring[i], [c, d] = ring[j];
+      if ((b > y) !== (d > y) && x < a + (c - a) * (y - b) / (d - b)) hit = !hit;
+    }
+    return hit;
+  }
+
+  // Both directions use the same local origin, scale and surveyed sides.
+  function sectionPlane(geometry) {
+    if (geometry?.type !== "Polygon" || geometry.coordinates.length !== 1) return null;
+    const ring = geometry.coordinates[0].slice(0, -1);
+    const lat = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
+    const lng = ring.reduce((sum, p) => sum + p[0], 0) / ring.length;
+    const [sx, sy] = scale(lat);
+    const xy = ring.map(p => [(p[0] - lng) * sx, (p[1] - lat) * sy]);
+    const edges = sides(xy);
+    return edges ? {lat, lng, sx, sy, xy, edges} : null;
+  }
+
+
+  function callsAt(point,key) {
+    const f=feature(byKey(key),countyAt(point));
+    return f ? measureCalls(point,f,false) : null;
+  }
+  function sectionAt(point) {
+    const f=feature(findSection(point),countyAt(point));
+    return f ? measureCalls(point,f,true) : null;
+  }
+  function measureCalls(point,f,allSides) {
+    const parts=/^(\S+) (\S+) (\S+) (\d+)$/.exec(f.properties.key);
+    if (!parts || !+parts[4]) return null;
+    const location={meridian:parts[1],township:parts[2],range:parts[3],section:parts[4],county:f.properties.county};
+    const plane = sectionPlane(f.geometry);
+    // Some boundary fragments have a known section but no four usable sides.
+    if (!plane) return allSides ? location : null;
+    const {lat, lng, sx, sy, xy, edges} = plane;
+    const x = (point.lng - lng) * sx, y = (point.lat - lat) * sy;
+    if (!inside(xy, x, y)) return null;
+    const n = Math.abs(offset(edges.N, x, y, 1, -1)), s = Math.abs(offset(edges.S, x, y, 1, 1));
+    const e = Math.abs(offset(edges.E, x, y, 0, -1)), w = Math.abs(offset(edges.W, x, y, 0, 1));
+    // Quarter-quarter estimate. Government lot identities require survey evidence.
+    const row = Math.min(3, Math.floor(4 * n / (n + s)));
+    const col = Math.min(3, Math.floor(4 * w / (w + e)));
+    const quadrant=(x,y)=>(y?"S":"N")+(x?"E":"W");
+    const position={ul:quadrant(col%2,row%2)+" of "+quadrant(col>>1,row>>1),...location};
+    if (allSides) return {
+      ...position, fnl: Math.round(n), fsl: Math.round(s), fel: Math.round(e), fwl: Math.round(w)
+    };
+    return {
+      ...position,
+      nsFeet: Math.min(n, s), ns: n <= s ? "NORTH" : "SOUTH",
+      ewFeet: Math.min(e, w), ew: e <= w ? "EAST" : "WEST"
+    };
+  }
+
+  function locate(input) {
+    const key = sectionKey(input);
+    if (!isOn("section")) throw Error("Turn on Production and Section grid for footage calls, or use coordinates.");
+    const row=byKey(key);
+    if (row?.surveyNote) throw Error("CHECK · ambiguous survey key. Enter coordinates instead.");
+    const f=feature(row);
+    if (!f) throw new Error(key + " · CHECK, unavailable in the visible section grid. Check the location or use WGS 84.");
+    const ns = String(input.ns).trim().toUpperCase(), ew = String(input.ew).trim().toUpperCase();
+    const v = /^(NORTH|FNL)$/.test(ns) ? "N" : /^(SOUTH|FSL)$/.test(ns) ? "S" : "";
+    const h = /^(EAST|FEL)$/.test(ew) ? "E" : /^(WEST|FWL)$/.test(ew) ? "W" : "";
+    if (!v || !h) throw new Error("Choose both the North/South and East/West lines.");
+    const fy = footage(input.nsFeet), fx = footage(input.ewFeet);
+    const plane = sectionPlane(f.geometry);
+    if (!plane) throw new Error("CHECK · incomplete section geometry for " + key + ". Use the WGS 84 coordinates.");
+    const {lat, lng, sx, sy, xy, edges} = plane;
+
+    // Solve the two side-distance constraints together. Reject calls that
+    // do not converge inside this actual section, even if one call is zero.
+    const ix = h === "W" ? 1 : -1, iy = v === "S" ? 1 : -1;
+    let x = 0, y = 0;
+    for (let i = 0; i < 24; i++) {
+      const dx = fx - offset(edges[h], x, y, 0, ix);
+      const dy = fy - offset(edges[v], x, y, 1, iy);
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 0.001) {
+        if (inside(xy, x, y) || !fx || !fy) {
+          return { lat: lat + y / sy, lng: lng + x / sx, key, county: f.properties.county };
+        }
+        break;
+      }
+      x += ix * dx;
+      y += iy * dy;
+    }
+    throw new Error("The footage calls do not fit " + key + ". Check the lines and distances or use WGS 84.");
+  }
+  global.NMManualPLSS = { locate, callsAt, sectionAt, sectionName, countyAt, destination, legBetween, distanceFeet, feetPerDegree: scale };
 })(window);

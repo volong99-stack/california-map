@@ -1,21 +1,46 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>California Map</title><link rel="icon" href="data:,">
-<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="measure-stick.css"><link rel="stylesheet" href="show-coordinates.css"><link rel="stylesheet" href="ca.css">
-<script src="vendor/leaflet.js"></script><script src="vendor/chart.umd.min.js"></script>
-<script src="data/meta.js"></script><script src="pane-drag.js"></script><script src="point-size.js"></script><script src="manual-plss.js"></script></head>
-<body><div id="app">
-<aside id="side">
-<header><div><h1>California Map</h1><div class="qa-tag">Oil &amp; gas · CalGEM WellSTAR · BLM · ONRR</div></div><button id="nmResetSettings" class="nm-pick">Reset settings</button></header>
-<div class="summary"><b>242,689 wells</b> · 516 fields · 439 federal cases<br>Public data pulled December 31, 2026</div>
-<div class="note">No state or private lease layer. California’s public records do not establish complete coverage. Missing data is never a finding.</div>
-<div id="loading" role="status">Opening California…</div>
-<div class="bar"><h3>Well search</h3><button class="nm-pick" id="mw-add">Add well by location</button></div>
-<form id="manual" hidden><label>Local well name<input id="mname" type="text" maxlength="80" required></label><div class="grid2"><label>Latitude<input type="number" min="32" max="43" step="any" id="mlat" required></label><label>Longitude<input type="number" min="-126" max="-113" step="any" id="mlon" required></label></div>
-<label>Path points in travel order, one lat, lon pair per line<textarea rows="2" id="mpath"></textarea></label><button class="nm-pick">Save locally</button> <span class="muted">Excluded from all determinations</span></form>
-<div class="nm-search-wrap"><input type="text" id="q" aria-label="Search visible wells" placeholder="API, permit, name, field or operator" autocomplete="off"><button type="button" id="qClear" class="nm-search-clear" aria-label="Clear search" hidden>×</button></div>
-<label class="row"><input type="checkbox" id="nmMatchWells">Show only matching wells</label>
-<div id="nmMyWells" role="group" aria-label="My wells">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="pool-review.css">
+<link rel="stylesheet" href="ca.css">
+<link rel="stylesheet" href="ca-analytics.css">
+<link rel="stylesheet" href="ca-manual.css">
+<link rel="stylesheet" href="measure-stick.css">
+<link rel="stylesheet" href="show-coordinates.css">
+<link rel="stylesheet" href="sublayers/switches.css">
+<link rel="stylesheet" href="ca-federal.css">
+<link rel="stylesheet" href="ca-engineering.css">
+<link rel="stylesheet" href="ca-geology.css">
+<link rel="stylesheet" href="ca-contour.css">
+<link rel="stylesheet" href="ca-update.css">
+</head>
+<body>
+<div id="app">
+  <div id="side">
+    <div id="nmWellIsolation" hidden>
+      <span id="nmIsolateCount" role="status"></span>
+      <button type="button" id="nmShowAllWells" title="Clear isolation and keep individual hides and layer filters">Show all wells</button>
+    </div>
+    <h1>California Map</h1>
+    <div class="qa-tag">California · CalGEM WellSTAR, BLM &amp; ONRR</div><div class="nm-view-switcher"><button id="ca-contour" type="button">2D formation contours</button><button id="ca-update" type="button">Preview data update</button><button id="wb-open" class="wb-open" type="button">Open geology workbench</button></div>
+    <div id="dataFreshnessLine">Dec 31, 2026 · 242,689 wells · 516 fields<br>Production from Jan 2020 · Aug 2026 screen<br>No state or private lease layer. <a href="sources.html" target="_blank" rel="noopener">Coverage</a></div>
+    <button type="button" id="nmResetSettings" class="nm-pick" style="display:block;width:100%;margin:0 0 8px" title="Reset the map and reload. Keep both pick lists and manual wells.">Reset settings</button>
+    <details id="sources" class="nm-sources"><summary>Data sources &amp; limitations</summary><div class="sub" id="methods"></div></details>
+    <div id="loading" role="status">Opening California…</div>
+    <div class="mw-search-title"><h3>Well search</h3>
+      <button type="button" id="mw-add" class="nm-pick" aria-controls="mw-editor" aria-expanded="false">Add well by location</button>
+    </div>
+    <div id="mw-message" role="status" hidden></div>
+    <div class="nm-search-wrap">
+      <input type="text" id="q" placeholder="API, permit, well name or operator" aria-label="Search wells by API, permit, well name or operator" aria-controls="results" autocomplete="off">
+      <button type="button" id="qClear" class="nm-search-clear" aria-label="Clear well search" hidden>&times;</button>
+    </div>
+    <label class="row" title="Follow the search text and current well, county, township, section and formation filters">
+      <input type="checkbox" id="nmMatchWells" autocomplete="off"> Show only matching wells
+    </label>
+    <div id="nmMyWells" role="group" aria-label="My wells">
       <strong id="nmPickedCount" role="status">My wells (0)</strong>
       <label title="Show only the wells on this list. Layer filters, hidden wells and the Wells switch still apply"><input type="checkbox" id="nmPickedOnly" autocomplete="off" disabled> Show only my wells</label>
       <button type="button" id="nmPickedToggle" aria-controls="nmPickedList" aria-expanded="true" disabled>Close</button>
@@ -23,28 +48,121 @@
       <button type="button" id="nmPickedClear" disabled>Clear list</button>
     </div>
     <div id="nmPickedList" role="group" aria-label="Wells on my list"></div>
-    
-<div id="status" role="status"></div><div id="results"></div><button hidden id="restore">Restore hidden wells</button>
-<h3>Grid</h3><div class="grid2"><label class="row"><input type="radio" name="grid" value="section" id="section" checked>Section grid</label><label class="row"><input type="radio" name="grid" value="township" id="township">Township grid</label></div>
-<label class="muted" for="metric">Shade by</label><select id="metric"><option value="0">Cumulative oil (bbl since 2020)</option><option value="1">Current oil (bbl/day, 3-month average)</option><option value="2">Wells with history</option></select>
-<div class="legend"><span id="legLo"></span><div class="grad"></div><span id="legHi"></span></div><div class="muted" id="legMid">8 equal bands · non-directional wells</div>
-<h3>Layers</h3><div id="mainlayers"></div>
-<details id="additional"><summary>Other BLM layers</summary><div id="otherlayers"></div></details>
-<details id="surfaceOptions"><summary>Surface ownership</summary><div id="owners"></div><div class="muted">BLM management areas describe surface only. Mineral interests require separate evidence.</div></details>
-<details id="ranking"><summary>Well rankings and area history</summary><div class="tools"><button id="startupRank">Startup-rate ranking</button><button id="idleRank">Idle wells</button><button id="areaList">Reported areas</button></div><p class="muted">Turn on Wells for rankings and Production grid for area histories.</p></details>
-<div class="row" id="ptSizeRow" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:4px 0 6px" title="Scales both drawn marker size and click/tap hit target for all clickable point markers on the map (default 1.0x)."><label for="ptSizeRange" style="font-size:12px;flex:1 0 100%;margin:0">Point size (clickable map points)</label><button type="button" id="ptSizeDec" aria-label="Decrease point size" style="padding:1px 6px;cursor:pointer">−</button><input type="range" id="ptSizeRange" min="0.6" max="3.5" step="0.1" value="1.0" style="flex:1;min-width:70px"><button type="button" id="ptSizeInc" aria-label="Increase point size" style="padding:1px 6px;cursor:pointer">+</button><span id="ptSizeVal" style="font-size:11.5px;min-width:34px;text-align:right;font-variant-numeric:tabular-nums">1.0×</span></div>
-    
-<h3>Filters</h3>
-<label class="muted" for="fCounty">County or WellSTAR reporting area</label><select id="fCounty"></select>
-<button class="nm-pick" id="areaCounty" disabled>Analyze selected county</button>
-<label class="muted" for="fStatus">Well status</label><select id="fStatus"></select>
-<label class="muted" for="fType">Well type</label><select id="fType"></select>
-<label class="muted" for="juris">Jurisdiction</label><select id="juris"></select>
-<label class="muted" for="formation">Pool / formation at reporting point</label><select id="formation"></select>
-<label class="row"><input type="checkbox" id="fIdle">Idle for more than 3 reported months</label>
-<select id="fIdleBand" aria-label="Idle duration"><option value="">All durations</option><option>4–6</option><option>7–12</option><option>13–36</option><option>37+</option></select>
-<label class="muted" for="fSpud">Recently spudded</label><select id="fSpud"><option value="">Any spud date</option><option value="90">Last 90 days</option><option value="365">Last 365 days</option></select>
-<fieldset id="wellDates">
+    <div id="status"></div>
+    <div id="results"></div>
+
+    <div class="nm-jumps"><label class="muted" for="fTwp">Township / range</label><label class="muted" for="fSec">Section</label>
+    <select id="fTwp"></select><select id="fSec"></select></div>
+    <label class="muted" for="fCounty">County</label><select id="fCounty"></select>
+    <button type="button" id="areaCounty" class="area-action" disabled>Select a county above to analyze it</button>
+    <details id="startupRankPanel"><summary>Startup-rate ranking</summary><div id="startupRankBody"></div></details>
+    <div id="nmCasePick"></div>
+    <h3>Formation search</h3>
+    <div class="nm-search-wrap"><input type="text" id="fmSearch" placeholder="Formation name or exact pool" aria-label="Search formations to filter grid and area" autocomplete="off"><button id="fmSearchClear" class="nm-search-clear" hidden aria-label="Clear formation search">×</button></div>
+    <div id="fmApplied" class="nm-search-chips" role="status" hidden></div>
+    <div id="fmResults" class="nm-fm-results" aria-label="Formation search results"></div>
+    <h3>Grid</h3>
+    <div class="grid2">
+      <label class="row"><input type="radio" id="section" name="grid" value="sections" checked> Section grid</label>
+      <label class="row"><input type="radio" id="township" name="grid" value="townships"> Township grid</label>
+    </div>
+    <label class="muted">Shade by</label>
+    <select id="metric">
+      <option value="0">Cumulative oil (bbl since 2020)</option>
+      <option value="1">Current oil rate (bbl/mo, 3-mo avg)</option><option value="2">Wells with history</option>
+
+
+    </select>
+    <div class="legend" style="margin-top:6px"><span id="legLo">low</span><div class="grad"></div><span id="legHi">high</span></div>
+    <div id="legMid" class="muted" style="font-size:11px;text-align:center" hidden></div>
+    <label class="muted" for="m2ColorTransitions">Color transitions</label>
+    <select id="m2ColorTransitions" autocomplete="off" title="Colors of the section / township grid. Saved for this map only.">
+      <option value="8">Pronounced — 8 value bands</option>
+      <option value="0">Smooth gradient</option>
+    </select>
+    <label class="muted">Formation (grid shading + area fit)</label>
+    <select id="formation"></select>
+    <div id="intervalNote" class="muted" role="status"></div>
+
+    <div class="area-entry">
+      <label class="row"><input id="areaAuto" type="checkbox">Auto-fit area decline</label>
+      <span>Pick a section or township on the map, or use the county option above. Oil and gas use fixed groups of wells.</span>
+    </div>
+    <h3>Layers</h3>
+    <label class="row" title="Show or hide wells, including their direction lines and bottom holes."><input type="checkbox" id="lyWells"> Wells (WellSTAR &amp; manual, by status)</label>
+    <label class="row" style="margin-left:22px"><input type="checkbox" id="lyLongVo"> Worked by analyst · CHECK</label>
+    <label class="row" style="margin-left:44px"><input type="checkbox" id="lyAllWellsStatus" checked> Permit</label>
+    <details id="nmAutoOverlap" class="muted ca-indent"><summary>Auto-overlap · CHECK</summary><div id="nmAutoOverlapLog">Private worked-well records and their permit overlaps are excluded from the public map. Use Permits / notices for public WellSTAR notices.</div></details>
+    <div id="lyLongVoNote" class="muted ca-indent" hidden>CHECK · No public worked-well list in this snapshot.</div>
+    <label class="row" style="margin-left:22px"><input type="checkbox" id="lyStartupRank" checked autocomplete="off"> Startup-rate ranking</label>
+    <label class="row" style="margin-left:22px" title="Diamonds mark bottom holes. Manual paths connect the surface, optional KOP (square), additional points (circles) and bottom hole in order. Zoom in for point names. CHECK · WellSTAR surface points alone do not establish a bottom hole."><input type="checkbox" id="lyBottomHole" checked> Bottom hole + direction</label>
+    <label class="row" style="margin-left:22px" title="Show the direction of travel on each manual path leg when Wells and Bottom hole + direction are on."><input type="checkbox" id="lyManualArrows" autocomplete="off"> Direction arrows (manual wells)</label>
+    <div class="muted ca-indent" id="bhNote">CHECK · Published well locations are surface points. Bottom holes and paths require manual coordinates.</div>
+    <button type="button" id="nmHiddenWellsRestore" class="btn" hidden style="margin:2px 0 4px 22px"></button>
+    <div id="nmWellSublayers"></div><div id="wellsLegend" style="display:none;font-size:11.5px;margin:2px 0 4px 22px"></div>
+    <label class="row" title="WellSTAR facilities at their published coordinates"><input type="checkbox" id="lyFacilities"> Facilities (WellSTAR)</label>
+    <label class="row"><input type="checkbox" id="lyFields"> Oil &amp; gas fields (CalGEM)</label>
+    <label class="row"><input type="checkbox" id="lyPermits"> Permits / notices (WellSTAR)</label>
+    <label class="row"><input type="checkbox" id="lyLeases"> BLM leases</label>
+    <label class="row"><input type="checkbox" id="lyAgree"> Agreements (units / communitization)</label>
+    <label class="row"><input type="checkbox" id="lyPA"> Participating areas</label>
+    <label class="row"><input type="checkbox" id="lyROW"> Rights of way (BLM land use)</label>
+    <label class="row"><input type="checkbox" id="lyMinMat"> Mineral materials</label>
+    <label class="row"><input type="checkbox" id="lyNonEnergy"> Non-energy leasables</label>
+    <label class="row"><input type="checkbox" id="lyAcq"> Acquisitions</label>
+    <label class="row"><input type="checkbox" id="lyLPE"> LUA leases / permits / easements</label>
+    <label class="row"><input type="checkbox" id="lyMining"> Mining claims (not closed)</label>
+    <label class="row"><input type="checkbox" id="lyGeothermal"> Geothermal leases</label>
+    <label class="row"><input type="checkbox" id="lyLocatable"> Locatable plans of operations</label>
+    <label class="row"><input type="checkbox" id="lyNotices"> Locatable notices</label>
+    <label class="row"><input type="checkbox" id="lyStateLeases"> State leases · CHECK</label>
+    <div id="stateLeasesNote" class="muted ca-indent">No state or private lease layer. California has no reconciled bulk lease inventory in this pull.</div>
+    <label class="row"><input type="checkbox" id="lySpacingUnits"> Spacing units · CHECK</label>
+    <div id="spacingUnitsControls" class="muted" style="font-size:11px;margin:0 0 4px 22px" hidden>
+      <div id="spacingUnitsNote">CHECK · No reconciled spacing or project-unit polygons. PLSS sections do not establish spacing.</div>
+      <input type="search" id="spacingUnitsSearch" placeholder="Unit ID, API, or T / R / section" aria-label="Search spacing units by unit ID, API, or township, range and section" autocomplete="off" style="width:95%;margin-top:3px">
+      <div id="spacingUnitsResults"></div>
+      <div id="spacingUnitsSelection" style="margin-top:3px;overflow-wrap:anywhere"></div>
+    </div>
+    <label class="row"><input type="checkbox" id="lyCounty" checked> County boundaries</label>
+    <label class="row" title="Text labels only: section numbers (section grid) and T##S R##E township labels. Drawn above the grid fills, below well markers; clicks pass through."><input type="checkbox" id="lyPlssLabels" checked> PLSS labels (Township / Range / Section)</label>
+    <label class="row"><input type="checkbox" id="lyFaces" checked> Faces (Reference 3D geology + reported-top extension)</label>
+    <label class="row"><input type="checkbox" id="lyPlssOverlay"> Formation surfaces on PLSS sections (full overlay)</label>
+    <div id="nmPlssOverlayBox" class="muted ca-indent" hidden><label>Formation surface metric<select id="overlayMetric"><option>Top depth (ft)</option><option>Source-estimated pressure (psi)</option></select></label>CHECK · No aligned California formation meshes or source pressure estimates.</div>
+    <div id="nmGeoPointsNote" class="muted ca-indent">CHECK · The pull contains reporting pools, without measured tops or surface meshes.</div>
+    <details id="nmRefSurfTable"><summary>Reference formation table · on / off <span class="pst-count muted"></span></summary>
+    <div id="nmRefSurfTableBody"><input type="text" id="fmTableQuery" placeholder="Filter formations"><label class="row"><input type="checkbox" id="fmNoSurface">include no-surface rows</label><button id="fmHideAll">Hide all</button><div id="fmTableRows"></div></div></details>
+    <div class="row" id="ptSizeRow" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:4px 0 6px" title="Scales both drawn marker size and click/tap hit target for all clickable point markers on the map (default 1.0x)."><label for="ptSizeRange" style="font-size:12px;flex:1 0 100%;margin:0">Point size (clickable map points)</label><button type="button" id="ptSizeDec" aria-label="Decrease point size" style="padding:1px 6px;cursor:pointer">−</button><input type="range" id="ptSizeRange" min="0.6" max="3.5" step="0.1" value="1.0" style="flex:1;min-width:70px"><button type="button" id="ptSizeInc" aria-label="Increase point size" style="padding:1px 6px;cursor:pointer">+</button><span id="ptSizeVal" style="font-size:11.5px;min-width:34px;text-align:right;font-variant-numeric:tabular-nums">1.0×</span></div>
+    <label class="row" title="Off removes the gridded production cells; on restores them with their shading."><input type="checkbox" id="lyProduction" checked> Production (gridded cells)</label>
+    <div class="row"><b>Base layer:</b> surface ownership (BLM SMA · Dec 31, 2026)</div>
+    <div id="mcp-own-legend" role="group" aria-label="Surface ownership categories"></div>
+    <h3>Well filters</h3>
+    <label class="muted" for="fStatus">WellSTAR well status (counts by county)</label>
+    <select id="fStatus"><option value="">Any status</option></select>
+    <label class="muted" for="fType">Well type</label><select id="fType"></select>
+    <label class="muted" for="juris">Jurisdiction</label><select id="juris"></select>
+    <label class="row"><input type="checkbox" id="fIdle"> Idle wells — no oil or gas for &gt; 3 months, injection requires reported volumes</label>
+    <label class="row"><input id="fProducerOnly" type="checkbox"> Producer-only idle calculation</label>
+    <div class="muted">Source Idle status is separate. Producer-only covers Oil &amp; Gas, Gas, Dry Gas and Liquefied Gas. Mixed, unknown and unsupported histories need CHECK.</div>
+    <label class="muted">Idle duration (consecutive months with no oil or gas, WellSTAR)</label>
+    <select id="fIdleBand">
+      <option value="">All idle (&gt; 3 months)</option>
+      <option value="4-6">4–6 months</option>
+      <option value="7-12">7–12 months</option>
+      <option value="13-36">13–36 months</option>
+      <option value=">36">&gt; 36 months</option>
+    </select>
+    <div class="muted">Applies to Wells and the startup-rate ranking.</div>
+    <div id="idleCount" class="muted" style="margin-top:4px"></div>
+    <label class="muted">Recently spudded (rig-activity proxy — WellSTAR spud dates as of 2026-12-31)</label>
+    <select id="fSpud">
+      <option value="">Any spud date</option>
+      <option value="90">Last 90 days</option>
+      <option value="365">Last 12 months</option>
+    </select>
+    <div class="muted">Only wells spudded in the selected window qualify.</div>
+    <div id="spudCount" class="muted" style="margin-top:4px"></div>
+    <fieldset id="wellDates">
       <legend>Well date range</legend>
       <div class="date-choice">
         <select id="fWellDate" aria-label="Filter wells by date" autocomplete="off">
@@ -60,26 +178,77 @@
       <div id="wellDateCount" role="status">All dates. Set either or both bounds, inclusive.</div>
       <div class="muted" id="wellDateSource" hidden></div>
     </fieldset>
-    
-<label class="muted" for="fTwp">Go to township / range</label><select id="fTwp"></select>
-<label class="muted" for="fSec">Section</label><select id="fSec"></select>
-<details id="activeLayerList" open><summary>Layers on and feature lists</summary><div id="layersOnList"></div><button class="nm-pick" id="listOpen">Search or export visible layers</button></details>
-<h3>Detail</h3><button class="nm-pick" id="exportDetail" disabled>Export selected feature to CSV</button><div id="detail">Select a map feature or open a feature list.</div>
-<details id="sources"><summary>Sources and screening rules</summary><div id="methods"></div></details>
-</aside>
-<main id="stage"><div id="map"></div>
-<div id="toolbar"><button id="home" title="Zoom to California">California</button><button id="lists">Layer lists</button><button id="nocap-display" role="switch" aria-checked="false">No producing</button></div>
-<button id="menu" aria-label="Show or hide filters">☰</button>
-<section class="float" id="nocap-panel" hidden><div class="drag"><strong id="panelTitle">No producing-capable well</strong><button class="fold" title="Fold panel">−</button><button class="close" aria-label="Close list">×</button></div>
-<div class="content"><div class="tabs" id="tabs"></div>
-<div class="tools"><select id="layerListChoice" aria-label="Feature list"></select><select id="bucket" aria-label="Case screen"><option value="all">All cases</option><option value="listed">Listed · CHECK</option><option value="check">All CHECK</option><option value="held">Held bucket</option><option value="review">Capability review</option><option value="unknown">Unresolved</option></select>
-<input type="text" id="layerListQuery" placeholder="Search within list" aria-label="Search list"><button id="clearLayerListQuery">Clear</button></div>
-<div id="listCount" role="status"></div><div id="listBody"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
-<div class="tools"><button id="layerPrev">Previous</button><span id="page"></span><button id="layerNext">Next</button><button id="exportLayer">Export all matches to CSV</button></div><div id="checkNote"></div></div></section>
-<section class="float" id="card" hidden><div class="drag"><strong id="cardTitle"></strong><button class="fold" title="Fold panel">−</button><button class="close" aria-label="Close point card">×</button></div><div class="content"><div id="hitList"></div><div id="pointBody"></div><div id="dca-box"></div></div></section>
-<div id="mapkey"></div>
-</main></div>
-<script src="base.js"></script><script src="dca.js"></script><script src="ca.js"></script>
-<script src="lists.js"></script><script src="boot.js"></script><script src="measure-stick.js"></script><script src="show-coordinates.js"></script>
-</body></html>
+    <details id="activeLayerList" open>
+      <summary>Layers on and feature lists</summary>
+      <ul id="layersOnList"></ul>
+      <label class="muted" for="layerListChoice">List features from</label>
+      <select id="layerListChoice"></select>
+      <label class="row"><input type="checkbox" id="layerListFilterOn" checked> Filter list by text</label>
+      <input type="text" id="layerListQuery" placeholder="Filter features (serial, name, API…)">
+      <button type="button" id="clearLayerListQuery" class="btn ghost" style="margin-top:4px">Clear filter</button>
+      <div class="muted" id="layerRowsCount" style="margin-top:4px"></div>
+      <div id="layerRows"></div>
+      <div class="listNav">
+        <button type="button" id="layerPrev" class="btn ghost">Previous</button>
+        <button type="button" id="layerNext" class="btn ghost">Next</button>
+      </div>
+      <button type="button" id="exportLayer" class="btn" style="margin-top:6px" disabled>Export all matches to CSV</button>
+      <div class="muted" id="listExportResult" role="status"></div>
+    </details>
 
+    <section id="nmIntegratedPanel">
+<h2>Engineering layers</h2><div class="muted" id="nmActiveEvidence" aria-live="polite">Evidence overlays off.</div>
+<div id="nmEvidenceCards"><details id="osePanel" class="nm-integrated-card"><summary>OSE water diversions</summary>
+<b>OSE water points of diversion</b><label><input id="oseOn" type="checkbox"> Show OSE diversions</label>
+<label for="oseCounty">County</label><select id="oseCounty" multiple></select>
+<p>CHECK · The New Mexico OSE diversion snapshot has no California coverage. No diversion records are in this pull.</p>
+<input type="search" id="oseQ" aria-label="POD search" placeholder="Point of diversion ID"><button id="oseFind">Find and locate POD</button><button id="oseClear">Clear search</button>
+<div id="oseResult" role="status">Layer off.</div><button id="oseExport" disabled>Export filtered OSE CSV (0)</button></details></div>
+</section>
+<h3 id="detailHeading">Detail</h3>
+    <button type="button" id="exportDetail" class="btn" disabled>Export selected feature to CSV</button>
+    <div class="muted" id="detailExportResult" role="status"></div>
+    <div id="pickBox" hidden><label class="muted" for="pickFeature">Features at this point</label><select id="pickFeature"></select></div>
+    <div id="wellSpot" hidden></div><section id="dca-box" aria-label="Decline analysis" hidden></section>
+    <div id="officialWellLinks" class="note" hidden></div>
+    <div id="gridReading" hidden></div>
+    <section id="areaPanel" aria-label="Area decline" hidden></section>
+    <div id="detail"><span class="muted">Click a grid cell, well, lease or agreement on the map — or use search — to see production, decline fit and case details here.</span></div>
+    <div id="legacyHistory" hidden><canvas id="chart" height="170" style="display:none"></canvas></div>
+
+  </div>
+  <div id="map"></div>
+  <button type="button" hidden id="nocap-display" role="switch" aria-checked="false" aria-label="No producing" aria-controls="nocap-panel">No producing</button>
+</div>
+
+<div id="mcp-panel" role="dialog" aria-label="Everything at the clicked point" hidden>
+<div class="mcp-head drag"><span>⋮⋮</span><strong>At this point</strong><small id="cardTitle"></small><button class="fold mcp-close" title="Collapse or expand">−</button><button class="close mcp-close" aria-label="Close point panel" title="Close (Esc)">×</button></div>
+<div class="mcp-body content" id="card"><div id="hitList"></div><div id="pointBody"></div></div></div>
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/chart.umd.min.js"></script>
+<script src="data/meta.js"></script>
+<script src="grid-pools.js"></script>
+<script src="pane-drag.js"></script>
+<script src="shared-map-state.js"></script>
+<script src="point-size.js"></script>
+<script src="manual-plss.js"></script>
+<script src="base.js"></script>
+<script src="map2d-panels.js"></script>
+<script src="sublayers/inventory.js"></script>
+<script src="sublayers/switches.js"></script>
+<script src="dca.js"></script>
+<script src="ca.js"></script>
+<script src="lists.js"></script>
+<script src="ca-tools.js"></script>
+<script src="manual-store.js"></script>
+<script src="ca-manual.js"></script>
+<script src="ca-analytics.js"></script>
+<script src="ca-federal.js"></script>
+<script src="ca-engineering.js"></script>
+<script src="ca-geology.js"></script>
+<script src="boot.js"></script>
+<script src="measure-stick.js"></script>
+<script src="show-coordinates.js"></script>
+<script src="ca-contour.js"></script>
+<script src="ca-update.js"></script>
+</body></html>
