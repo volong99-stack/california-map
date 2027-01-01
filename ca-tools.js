@@ -56,8 +56,6 @@ function css(){
  "#map.leaflet-container,#map.leaflet-grab,#map .leaflet-pane,#map .leaflet-interactive,.leaflet-dragging #map.leaflet-grab,.leaflet-dragging #map .leaflet-grab,.leaflet-dragging #map .leaflet-interactive{cursor:crosshair!important}"+
  "#map .leaflet-control-container,#map .leaflet-control-container *{cursor:auto!important}"+
  "#map .leaflet-control a,#map .leaflet-control button,#map .leaflet-control label,#map .leaflet-control input,#map .leaflet-control select,#map .leaflet-control-layers-toggle{cursor:pointer!important}"+
- "#map .nm-geologic-tools,#map .nm-geologic-tools *{cursor:auto!important}#map .nm-geologic-tools button,#map .nm-geologic-tools select{cursor:pointer!important}"+
- ".wb-canvas,.nm-formation-3d{cursor:crosshair}"+
  "#mcp-panel td,#mcp-panel .mcp-item{overflow-wrap:anywhere}#mcp-panel table{table-layout:fixed}"+
  "#mcp-own-legend{margin:2px 0 6px 22px;font-size:11.5px;color:#444}#mcp-own-legend[hidden]{display:none}"+
  "#mcp-own-legend .sw{display:inline-block;width:11px;height:11px;border:1px solid #0003;border-radius:2px;margin-right:4px;vertical-align:-1px}"+

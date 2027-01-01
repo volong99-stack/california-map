@@ -8,7 +8,6 @@
 #nmIntegratedPanel button{margin:3px 4px 3px 0;white-space:normal}
 #nmIntegratedPanel :is(p,dt,dd,pre,td,button,div){overflow-wrap:anywhere}
 #nmIntegratedPanel table{width:100%;table-layout:fixed}
-.nm-domain-legend{margin:5px 0;font-size:12px;color:#214253;background:#edf4f7;padding:5px}
 #nm-reference-data{border:1px solid #aab8cf;background:#f6f3fc;margin:8px 0;padding:7px;border-radius:7px;color:#262f4b}
 #nm-reference-data summary{cursor:pointer;font-weight:650}
 #nm-reference-data label{display:block;margin-top:5px}
@@ -19,10 +18,4 @@
 #caRefDetail pre{font-size:11px}
 #caOnline dt{font-weight:600}
 #caOnline dd{margin:0 0 6px}
-#caEngineeringView{flex:1;min-width:0;height:100%;position:relative;background:#f3f7fa;overflow:hidden;color:#183e4f}
-#caEngineeringView canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
-#caEngineeringView p{position:absolute;top:8px;left:12px;max-width:calc(100% - 95px);background:white;padding:8px 10px;border:1px solid #abc9d1;font-size:13px;line-height:1.35;pointer-events:none}
-#caEngineeringView button{position:absolute;top:20px;right:12px;padding:5px}
-#caEngineeringView output{position:absolute;left:12px;bottom:12px;max-width:90%;background:#fff;line-height:1.4;padding:4px}
-#caEngineeringView[hidden],#app #map[hidden],#nmIntegratedPanel [hidden]{display:none!important}
-@media(max-width:620px){#caEngineeringView {width:100%;height:100%;min-height:0}}
+#app #map[hidden],#nmIntegratedPanel [hidden]{display:none!important}

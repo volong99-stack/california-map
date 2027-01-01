@@ -1172,7 +1172,7 @@ const binPlugin={id:"hcLegacyBins",beforeDatasetsDraw(chart){
 
 /* ---- floating panel ---- */
 // Positions belong to a chart slot. Time windows also identify the displayed series.
-const TOP=10080; // above the point panel, the auto-fit pane, the contour view and the 3D workbench
+const TOP=10080; // above the point panel and the auto-fit pane
 function mountFloat(card,head,slot,{resize,blocked,store}){
  const saved=store.read("historyPanels")[slot];
  const place=saved?.floating&&[saved.x,saved.y,saved.w].every(Number.isFinite)?saved:{floating:false,x:null,y:null,w:null};

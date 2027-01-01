@@ -77,7 +77,7 @@ for(const el of [$('q'),$('results')])el.addEventListener('keydown',e=>{
 $('side').addEventListener('change',async e=>{
  const el=e.target,id=el.id;
  if(el.dataset.wellToggle){el.checked?hidden.delete(el.dataset.wellToggle):hidden.add(el.dataset.wellToggle);refresh();return}
- if(!id||el.closest(skipScope)||['q','ptSizeRange','pickFeature','spacingUnitsSearch','fmSearch','fmTableQuery','layerListQuery'].includes(id))return;
+ if(!id||el.closest(skipScope)||['q','ptSizeRange','pickFeature','spacingUnitsSearch','fmSearch','layerListQuery'].includes(id))return;
  if(id==='fProducerOnly'&&el.checked)$('fIdle').checked=true;
  if(id==='fIdle'&&!el.checked)$('fProducerOnly').checked=false;
  if(id==='nmMatchWells'){isolated=null;$('nmPickedOnly').checked=false}
@@ -89,15 +89,6 @@ $('side').addEventListener('change',async e=>{
 for(const d of document.querySelectorAll('#side details[id]'))d.addEventListener('toggle',save);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!card.hidden&&!document.getElementById('ca-history')?.open)clearCard()});
 $('spacingUnitsSearch').oninput=()=>{$('spacingUnitsResults').textContent=$('spacingUnitsSearch').value?'CHECK · No California spacing-unit dataset to search.':''};
-function oseSync(){
- const on=$('oseOn').checked;
- for(const id of ['oseCounty','oseQ','oseFind','oseClear'])$(id).disabled=!on;
- $('oseResult').textContent=on?'CHECK · No California diversion data.':'Layer off.';
- $('nmActiveEvidence').textContent=on?'OSE water diversions · CHECK · No California coverage.':'Evidence overlays off.';
- window.CAEngineering?.sync();pref.ose={on,q:$('oseQ').value,counties:Array.from($('oseCounty').selectedOptions,o=>o.value)};save()
-}
-$('oseFind').onclick=$('oseOn').onchange=$('oseCounty').onchange=$('oseQ').oninput=oseSync;
-$('oseClear').onclick=()=>{$('oseQ').value='';oseSync()};
 window.addEventListener('offline',()=>{if(!map.hasLayer(ownBase)){map.removeLayer(baseStreet);map.removeLayer(baseSat);nmNoBasemap.addTo(map)}});
 $('methods').innerHTML='<p>'+link('WellSTAR wells','https://gis.conservation.ca.gov/server/rest/services/WellSTAR/Wells/MapServer/0')+' · '+link('Fields','https://gis.conservation.ca.gov/server/rest/services/CalGEM/Admin_Bounds/MapServer/0')+' · '+link('BLM PLSS','https://gis.blm.gov/natlplss/rest/services/Cadastral/BLM_Natl_PLSS_CadNSDI/MapServer')+' · '+link('ONRR reference lists','https://onrr-frontend.app.cloud.gov/references/reference-lists')+' · '+link('Pull and coverage notes','sources.html')+'</p>'+
  '<p>Monthly records use the 2023 UCSB mirror of DOC reports for 1977–2019 and WellSTAR files from 2020. Pre-1977 is request-only and was not downloaded. Surface summaries and screening use WellSTAR from January 2020. August 2026 is the screening month. Later reporting is incomplete. Unreported volume is unknown. Grid shading uses non-directional survey keys and eight equal steps on the log scale. Zoom in for section lines and labels.</p>'+
@@ -139,8 +130,6 @@ async function boot(){
   if(preview&&(k==='surface'||k==='section'))return boundaries.then(()=>obtain(k));
   return obtain(k);
  }));
- setOptions('oseCounty',db.county.map(r=>[r.name,r.name]).sort());for(const o of $('oseCounty').options)o.selected=!pref.ose||pref.ose.counties.includes(o.value);
- $('oseOn').checked=!!pref.ose?.on;$('oseQ').value=pref.ose?.q||'';oseSync();
  setOptions('fTwp',[['','Select township…'],...Object.keys(towns).sort().map(k=>[k,k])]);restoreInputs();secs();restoreInputs();
  syncSize();await update();ready=true;window.CAGeology?.ready();$('side').inert=false;save();
 }

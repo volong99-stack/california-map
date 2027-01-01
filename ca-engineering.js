@@ -54,7 +54,7 @@ function classifyImport(raw,defaultSource,seen,prior,well,cut){
  return {id:recordId,api,full,kind,unit,crs,source,reason,match,bad,warn,raw};
 }
 
- const panel=$('nmIntegratedPanel'),body=$('nmEvidenceCards'),ose=$('osePanel');
+ const panel=$('nmIntegratedPanel'),body=$('nmEvidenceCards');
  const e=(tag,text,parent)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;parent?.append(el);return el};
  const details=(id,title,parent=body)=>{const d=e('details',null,parent);d.id=id;d.className='nm-integrated-card';e('summary',title,d);return d};
  const button=(parent,id,label,fn)=>{const b=e('button',label,parent);b.type='button';b.id=id;b.onclick=fn;return b};
@@ -205,38 +205,21 @@ function classifyImport(raw,defaultSource,seen,prior,well,cut){
  root.addEventListener('toggle',()=>{if(root.open)load(true)});
  root.addEventListener('change',ev=>{ev.stopPropagation();remember()});
 
- const mode=inp(body,'caEvidenceView','Map view: 2D or 3D','select',[['map','2D map'],['mesh','3D interval observations (not depth)'],['top3d','3D reference formation faces']]);
- body.prepend(mode.parentElement);
- const geo=details('caGeoEvidence','Formation layers & 3D'),pres=details('caPressure','Mud weight and pressure');
- body.append(ose);
+ const geo=details('caGeoEvidence','Reporting pool and API lookup'),pres=details('caPressure','Mud weight and pressure');
  const coverage=details('caCellEvidence','Grid summary and coverage'),online=details('caOnline','Online WellSTAR · offline cache');
- const formCode=inp(geo,'caGeoCode','Formation code / name','select'),fq=inp(geo,'caGeoFilter','Filter formations');
- const top=inp(geo,'caGeoTop','Formation top points (shared point set)','checkbox'),base=inp(geo,'caGeoBase','Reported base points','checkbox');
- const model=inp(geo,'caGeoModel','Formation surface on the section grid','checkbox');model.disabled=true;
- const pair=inp(geo,'caGeoPair','Paired interval points','checkbox');
- const noGeo='CHECK · This release has no California formation-top picks, basal depths, paired intervals or modeled surfaces. WellSTAR pool names are reporting labels only.';
- note(geo,noGeo);const geoStatus=note(geo),legend=note(geo);legend.className='nm-domain-legend';
- const find=inp(geo,'caGeoApi','Locate API in this formation');find.placeholder='API with or without hyphens';
+ const formCode=inp(geo,'caGeoCode','Reporting pool','select'),fq=inp(geo,'caGeoFilter','Filter reporting pools');
+ const find=inp(geo,'caGeoApi','API to check');find.placeholder='API with or without hyphens';
  const findStatus=note(geo);
  function locate(){
   findStatus.replaceChildren();const r=apiMap.get(api8(find.value));
   if(!isOn('well')){findStatus.textContent='Turn on Wells to locate a reporting point.';return}
   if(!r||!showable(r)){findStatus.textContent='No visible API match.';return}
   const match=r.points?.some(a=>a[4]===formCode.value);
-  findStatus.textContent=match?'CHECK · Pool reported at this API. Only a surface location is available.':'CHECK · No matching pool record or formation pick in the bundled data.';
+  findStatus.textContent=match?'CHECK · Pool reported at this API. Only a surface location is available.':'CHECK · No matching pool record for this API.';
   if(match)button(findStatus,'caGeoLocateWell','Locate WellSTAR surface',()=>{if(showable(r))select(r)});
  }
- button(geo,'caGeoLocate','Locate formation pick',locate);
+ button(geo,'caGeoLocate','Check API against pool',locate);
  find.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();locate()}};
- const shortcuts=e('div',null,geo);
- for(const [i,n] of ['Salt top','Salt base','Salado top'].entries())button(shortcuts,'caGeoShortcut'+i,n,()=>{(i===1?base:top).checked=true;findStatus.textContent='CHECK · '+n+' has no source pick in this release.';summary();remember()});
- note(geo,'CHECK · Salt, Salado and Marker Bed 126 have no corresponding California workbook.');
- button(geo,'caGeoExport','Export shown formation point records',()=>{}).disabled=true;
- const scale=inp(geo,'caGeoScale','Vertical scale','select',[[1,'1× true scale'],[2,'2× exaggerated'],[4,'4× exaggerated'],[8,'8× exaggerated']]);
- const hint=note(geo,'Drag to rotate, Shift+drag to pan, and scroll to zoom. Home resets orientation. Click a point to inspect it.');
- const reset=button(geo,'caGeoHome','Reset 3D orientation',home),scope=inp(geo,'caGeoScope','3D extent','select',[['selected','Selected 2D section or township'],['region','Regional view']]);
- scope.value='region';
- const jump=inp(geo,'caGeoJump','Hide abrupt recorded-depth faces in 3D (review filter)','checkbox'),jumpNote=note(geo,'CHECK · No reference faces are available to screen for abrupt depth changes.');
  function options(){
   const old=formCode.value||settings.caGeoCode||'',q=fq.value.trim().toLowerCase();
   const items=Object.keys(M.pools).filter(n=>n.toLowerCase().includes(q)).sort().map(n=>[n,n]);
@@ -321,74 +304,20 @@ function classifyImport(raw,defaultSource,seen,prior,well,cut){
   if(!on||!record||!showable(apiMap.get(record.api)))display(null,on?'Not checked. The bundled snapshot is unchanged.':'Turn on Wells to look up a visible API.');
  }
 
- // Independent inline observation view. No interpolated surfaces or synthetic geology.
- const view=e('section',null,$('app'));view.id='caEngineeringView';view.hidden=true;
- const canvas=e('canvas',null,view),ctx=canvas.getContext('2d'),message=e('p',null,view),readout=e('output',null,view);
- canvas.tabIndex=0;canvas.setAttribute('aria-label','Rotatable 3D view of entered formation observations');
- button(view,'caBackMap','2D map',back);
- let yaw=-.4,pitch=.62,zoom=1,dx=0,dy=0,drag=null,targets=[];
- function home(){yaw=-.4;pitch=.62;zoom=1;dx=dy=0;paint()}
- function back(){mode.value='map';summary();remember()}
- function paint(){
-  if(view.hidden)return;
-  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
-  const d=Math.min(2,devicePixelRatio||1);canvas.width=w*d;canvas.height=h*d;ctx.scale(d,d);
-  const paired=mode.value==='mesh',kind=paired?'paired_interval':'formation_top',cell=selected?.layer===grid()?selected:null;
-  const data=active.filter(r=>r.kind===kind&&r.match&&showable(r.match)&&(scope.value==='region'||cell&&inside(cell,r.match)));
-  message.textContent=(paired?'3D interval observations · magnitude only':'3D reference formation faces')+' · CHECK · '+(paired?'No bundled paired observations.':'No California face model. No interpolation.')+' '+data.length+' plotted local observations.';
-  readout.textContent=scope.value==='selected'&&!cell?'Select a grid cell on the 2D map.':data.length?'Local API surface positions · depth basis unverified':'Add matching local observations and turn on Plot matched rows to inspect them.';
-  const ox=w*.5+dx,oy=h*.52+dy;
-  const pts=data.map(r=>[r.match.x,r.match.y,+r.raw.value*(r.unit==='m'?3.28084:1),r]);
-  const range=k=>{const a=pts.map(p=>p[k]);return a.length?[Math.min(...a),Math.max(...a)]:[0,0]};
-  const [x0,x1]=range(0),[y0,y1]=range(1),[z0,z1]=range(2);
-  const xf=365221*Math.cos((y0+y1)*Math.PI/360),yf=364000;
-  const span=Math.max(1,(x1-x0)*xf,(y1-y0)*yf,z1-z0),unit=Math.min(w,h)*.52*zoom/span;
-  function project(x,y,z){
-   const u=x*Math.cos(yaw)-y*Math.sin(yaw),v=x*Math.sin(yaw)+y*Math.cos(yaw);
-   return [ox+u*unit,oy+(v*Math.sin(pitch)+z*Math.cos(pitch))*unit];
-  }
-  ctx.lineWidth=1;ctx.strokeStyle='#adbfc9';ctx.font='12px Segoe UI';ctx.fillStyle='#26485a';
-  for(const [x,y,z,label] of [[1,0,0,'East'],[0,-1,0,'North'],[0,0,1,paired?'Interval (ft)':'Top (ft)']]){
-   const [a,b]=project(x*span*.55,y*span*.55,z*span*.55);ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(a,b);ctx.stroke();ctx.fillText(label,a+3,b);
-  }
-  targets=pts.map(([x,y,z,r])=>{
-   const [a,b]=project((x-(x0+x1)/2)*xf,((y0+y1)/2-y)*yf,(z-(z0+z1)/2)*+scale.value);
-   ctx.fillStyle='#177080';ctx.beginPath();ctx.arc(a,b,4*NMPointSize.getScale(),0,Math.PI*2);ctx.fill();return [a,b,r];
-  });
- }
- canvas.onpointerdown=ev=>{canvas.setPointerCapture(ev.pointerId);drag={x:ev.clientX,y:ev.clientY}};
- canvas.onpointermove=ev=>{
-  if(drag){const x=ev.clientX-drag.x,y=ev.clientY-drag.y;if(ev.shiftKey){dx+=x;dy+=y}else{yaw+=x*.01;pitch+=y*.01}drag={x:ev.clientX,y:ev.clientY};paint()}
-  else{const hit=targets.find(([a,b])=>Math.hypot(a-ev.offsetX,b-ev.offsetY)<9);if(hit)readout.textContent=label(hit[2])+' · '+hit[2].raw.value+' '+hit[2].unit}
- };
- canvas.onpointerup=canvas.onpointercancel=()=>{drag=null};
- canvas.onclick=ev=>{const hit=targets.find(([a,b])=>Math.hypot(a-ev.offsetX,b-ev.offsetY)<9);if(hit){root.open=true;detail(hit[2]);info.scrollIntoView({block:'nearest'})}};
- canvas.onwheel=ev=>{ev.preventDefault();zoom=Math.max(.1,Math.min(30,zoom*Math.exp(-ev.deltaY*.001)));paint()};
- canvas.onkeydown=ev=>{if(ev.key==='Home')home()};
- new ResizeObserver(paint).observe(view);
  function summary(){
-  const which=[top,base,pair].filter(n=>n.checked),three=mode.value!=='map';
-  const states=which.map(n=>n.parentElement.textContent.trim());
+  const states=[];
   if(pressure.checked)states.push('Mud weight / pressure');
-  if($('oseOn').checked)states.push('OSE water diversions');
   const status=states.length?'CHECK · No bundled observations for '+states.join(', ')+'.':'Evidence overlays off.';
   $('nmActiveEvidence').textContent=(active.length?fmt(active.length)+' reference points plotted. ':'')+(states.length||!active.length?status:'');
   for(const n of [qty,county,direction,pq,lo,hi,mudLocate])n.disabled=!pressure.checked;
   mudStatus.textContent=pressure.checked?(lo.value&&hi.value&&+lo.value>+hi.value?'Minimum exceeds maximum. ':'')+'CHECK · '+qty.selectedOptions[0].text+' has no source stations.':'Layer off. Missing TVD means pressure is unknown.';
-  geoStatus.textContent=which.length?noGeo:'Select a formation and turn on a layer.';
-  legend.textContent=which.length?'CHECK · No supported depth or interval values.':'No formation layer active.';
-  for(const n of [scale.parentElement,scope.parentElement,hint,reset])n.hidden=!three;
-  jump.parentElement.hidden=jumpNote.hidden=mode.value!=='top3d';
-  if(three===view.hidden){view.hidden=!three;$('map').hidden=three;window.dispatchEvent(new Event('nm-main-view'));if(!three)requestAnimationFrame(()=>map.invalidateSize())}
-  if(three)requestAnimationFrame(paint);
  }
- [mode,fq,top,base,pair,find,scale,scope,jump,pressure,qty,county,direction,pq,lo,hi,api].forEach(persist);
+ [fq,find,pressure,qty,county,direction,pq,lo,hi,api].forEach(persist);
  options();persist(formCode);
  body.addEventListener('input',ev=>{if(ev.target===fq)options();if(ev.target.closest('#caGeoEvidence'))findStatus.replaceChildren();summary();remember()});
- body.addEventListener('change',ev=>{if(ev.target===mode){if(mode.value!=='map')geo.open=true;home()}summary();remember()});
- $('mw-add').addEventListener('click',()=>{if(!view.hidden)back()},true);
- window.addEventListener('nm-point-size-change',()=>{overlay.eachLayer(m=>m.setRadius(4*NMPointSize.getScale()));paint()});
+ body.addEventListener('change',()=>{summary();remember()});
+ window.addEventListener('nm-point-size-change',()=>{overlay.eachLayer(m=>m.setRadius(4*NMPointSize.getScale()))});
  function sync(){findStatus.replaceChildren();onlineSync();if(root.open||plot.checked||active.length||rows.length)load(true);else{selection();summary()}}
- window.CAEngineering={sync,selection,back,mode:()=>mode.value,plotCount:()=>active.length};
+ window.CAEngineering={sync,selection,plotCount:()=>active.length};
  sync();
 })();

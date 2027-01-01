@@ -1,25 +1,6 @@
-/* Each view owns its local preferences, ordered formation keys and control groups.
- * Formation grids and source picks start off on first use. Old common keys
- * cannot identify the originating view, so they are neither read nor overwritten.
- *
- * Shape (v1):
- * Only explicit map actions select a formation or add to surfaces. Production filters are independent.
- * The PLSS overlay shades one active surface at a time.
- *
- *   formation       {key, name} | null     selected formation; key = merged catalog key ("0520"); key null = no catalog match
- *   surfaces        ["0406", ...]          surfaces switched on besides the selected formation
- *   overlay         {on, key, metric}      PLSS section overlay; key = formation it shades (null = first surface on);
- *                                          metric = "depth" | "pressure"
- *   points          bool                   explicit source-pick display in the contour viewer and workbench
- *   pointSize       0.6 - 3.5              multiplier, default 1
- *   pressureProfile bool                   pressure profile along a well / survey path
- *   ownership       {category: bool}       map2d only: surface-ownership switches; absent until one is changed (= all on)
- *   colorBands      8 | 0                  each view its own: 8 value bands (default) or smooth gradient
- *
- * set() merges, normalizes, does nothing when nothing changed (so listeners cannot loop), then persists and notifies.
+/* Main-map preferences and control groups use the shared v1 schema.
+ * Preserve older fields when saving point size, ownership and color bands.
  * With storage blocked the controls still work in memory.
- *
- * NMResetSettings(view) is the "Reset settings" button of each view: it clears that view's store and reloads the page.
  */
 (function(global){
 "use strict";
@@ -159,18 +140,12 @@ function createState(view){
 }
 
 global.NMMapStates = Object.freeze({
-  map2d: createState("map2d"),
-  map3d: createState("map3d"),
-  contour2d: createState("contour2d"),
-  reference3d: createState("reference3d")
+  map2d: createState("map2d")
 });
 
-// The pick lists are contents, not settings: they stay. The seed makes the page come back in the view that was reset.
+// Reset settings while keeping the user's well and case picks.
 const RESET = {
-  map2d: () => [{ wells: ["picked"], cases: ["picked"] }],
-  map3d: () => [null, { display: { mode: global.NMMapStates.map3d.read("display").mode } }],
-  contour2d: () => [null, { viewer: { open: true } }],
-  reference3d: () => [null, { viewer: { open: true } }]
+  map2d: () => [{ wells: ["picked"], cases: ["picked"] }]
 };
 global.NMResetSettings = function(view, button){
   if (!global.NMMapStates[view].reset(...RESET[view]())) {
@@ -179,12 +154,10 @@ global.NMResetSettings = function(view, button){
   }
   // The browser refills form fields on reload. All of them are saved in the stores, so the stores alone decide.
   for (const n of document.querySelectorAll("input,select,textarea")) n.autocomplete = "off";
-  // The history entry holds a copy of the 2D map's grid choices; a launch link (?view=, ?workbench=) would choose the view.
-  const entry = { ...history.state }, url = new URL(location.href);
+  // The history entry also holds a copy of the map's grid choices.
+  const entry = { ...history.state };
   if (view === "map2d") delete entry.leaEddyGridV1;
-  url.searchParams.delete("view"); url.searchParams.delete("workbench");
-  try { history.replaceState(entry, "", url.href === location.href ? undefined : url.href); }
-  catch (_) { try { history.replaceState(entry, ""); } catch (_) {} }
+  try { history.replaceState(entry, ""); } catch (_) {}
   location.reload();
   return true;
 };
