@@ -16,6 +16,14 @@
 <link rel="stylesheet" href="ca-contour.css">
 <link rel="stylesheet" href="ca-update.css">
 <link rel="stylesheet" href="ca-history.css">
+<style>
+  #nmMapCredit{position:fixed;right:14px;bottom:32px;z-index:1300;display:grid;grid-template-columns:1fr auto;gap:3px 16px;align-items:center;padding:10px 10px 10px 14px;background:#fff;color:#17364a;border:1px solid #9fb3c2;border-left:4px solid #14695e;border-radius:6px;box-shadow:0 3px 12px #17364a40;font:14px/1.4 system-ui}
+  #nmMapCredit a{justify-self:start;color:#14695e;font-size:13px;font-weight:600;text-underline-offset:2px}
+  #nmMapCredit button{grid-area:1/2/3/3;align-self:start;width:26px;height:26px;border:0;border-radius:5px;background:transparent;color:#164e57;font:20px/1 system-ui;cursor:pointer}
+  #nmMapCredit button:hover{background:#eef4ee}
+  #nmMapCredit[popover]{inset:auto 14px 32px auto;margin:0}
+  dialog #nmMapCredit button{min-height:0;margin:0;padding:0}
+</style>
 </head>
 <body>
 <div id="app">
@@ -254,4 +262,62 @@
 <script src="ca-contour.js"></script>
 <script src="ca-update.js"></script>
 <script src="ca-history.js"></script>
+<script>
+(()=>{
+  const CREDIT_TRIGGER = atob("bG9uZ3Zv");
+  let recent = "";
+
+  function showCredit(dialog){
+    const host = dialog || document.body;
+    const previous = document.getElementById("nmMapCredit");
+    if(previous?.parentElement === host) return;
+    previous?.remove();
+    const card = document.createElement(dialog ? "div" : "aside");
+    card.popover = "manual";
+    card.id = "nmMapCredit";
+    card.setAttribute("aria-label", "Map credit");
+    const line = document.createElement("strong");
+    line.textContent = atob("QnVpbHQgYnkgTG9uZyBWbw==");
+    const link = document.createElement("a");
+    link.textContent = atob("TGlua2VkSW4=");
+    link.href = atob("aHR0cHM6Ly93d3cubGlua2VkaW4uY29tL2luL2xvbmctdGhhbmgtdm8=");
+    link.target = "_blank";
+    link.rel = "noopener";
+    const close = document.createElement("button");
+    close.type = "button";
+    close.setAttribute("aria-label", "Dismiss credit");
+    close.textContent = "\u00d7";
+    function dismiss(){
+      dialog?.removeEventListener("close", dismiss);
+      card.remove();
+    }
+    close.onclick = dismiss;
+    card.append(line, link, close);
+    // A modal makes everything outside it inert, including the credit controls.
+    host.append(card);
+    dialog?.addEventListener("close", dismiss);
+    card.showPopover?.();
+  }
+
+  window.addEventListener("keydown", event => {
+    if(event.key === "Escape" && document.getElementById("nmMapCredit")){
+      event.preventDefault();
+      event.stopPropagation();
+      document.querySelector("#nmMapCredit button").click();
+      recent = "";
+      return;
+    }
+    if(event.repeat || event.key === "Shift") return;
+    if(event.ctrlKey || event.metaKey || event.altKey || event.isComposing || !/^[a-z]$/i.test(event.key)){
+      recent = "";
+      return;
+    }
+    recent = (recent + event.key.toLowerCase()).slice(-CREDIT_TRIGGER.length);
+    if(recent === CREDIT_TRIGGER){
+      recent = "";
+      showCredit(event.target.closest?.("dialog[open]"));
+    }
+  }, true);
+})();
+</script>
 </body></html>
