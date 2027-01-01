@@ -12,7 +12,8 @@ import threading
 
 sys.dont_write_bytecode = True
 import runner
-from version import PRIMARY, View, atomic, digest, encode, public_file
+import pull_store
+from version import PRIMARY, View, atomic, encode, public_file
 
 
 class Checks:
@@ -38,8 +39,8 @@ class Checks:
 
     def start(self, root, token):
         def publish(state):
-            if state.get('complete') and not state.get('failure') and 'objects' not in state:
-                return  # The final event includes all verified bytes or none.
+            if state.get('complete') and not state.get('failure') and 'verified' not in state:
+                return  # Return only after the committed graph passes readback.
             with self.lock:
                 self.jobs[root, token] = dict(state, run=token)
         with self.lock:
@@ -50,16 +51,8 @@ class Checks:
             after = View(root)
             if result['base'] != before.meta['id'] or result['active'] != after.meta['id']:
                 raise ValueError('Concurrent edition change')
-            objects = {}
-            for path, sha in after.meta['hashes'].items():
-                if sha == before.meta['hashes'].get(path):
-                    continue
-                item = after / path
-                if digest(item) != sha:
-                    raise ValueError('Switched object failed readback')
-                objects[path] = item.read_text('ascii')
-            atomic(root / 'mapfresh/status.json', encode(result).encode())
-            publish(dict(result, edition=after.meta, objects=objects))
+            after.check()
+            publish(dict(result, edition=after.meta, verified=True))
         except Exception as e:
             publish(dict(failure=runner.short(e), complete=True))
         with self.lock:
@@ -162,12 +155,24 @@ if __name__ == '__main__':
     mode.add_argument('--configure', action='store_true', help='Prepare this private Windows copy without starting the helper.')
     mode.add_argument('--publish-manifest', action='store_true',
                    help='Refresh this static checkout and generate its same-origin status.json.')
+    mode.add_argument('--full', action='store_true', help='One explicit full agency reconciliation, no schedule.')
+    mode.add_argument('--pull-history', action='store_true', help='List private source events and their outcomes.')
     args = p.parse_args()
-    if args.configure:
+    if args.pull_history:
+        for row in pull_store.history(runner.staging_area()):
+            print(encode(row))
+    elif args.full:
+        report = runner.cycle(PRIMARY, full=True, published=not (PRIMARY / 'mapfresh/local.js').exists())
+        print(encode(report))
+        if report.get('commitError'):
+            raise SystemExit(1)
+    elif args.configure:
         configure()
     elif args.publish_manifest:
         if 'mapfresh/local.js' in View(PRIMARY).body or (PRIMARY / 'mapfresh/local.js').exists():
             raise ValueError('Use a separate clean checkout for static hosting. Local settings must stay private.')
-        runner.cycle(PRIMARY, published=True)
+        report = runner.cycle(PRIMARY, published=True)
+        if report.get('commitError'):
+            raise SystemExit(report['commitError'])
     else:
         serve()

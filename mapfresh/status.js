@@ -3,7 +3,6 @@
   const version = JSON.parse(document.getElementById("ca-version").textContent);
   const all = window.CAFreshSources;
   if (!Array.isArray(all) || !all.length) {
-    caPublished.select();
     const warning = document.createElement("p");
     warning.textContent = "Warning · Source list unavailable. Data freshness cannot be verified.";
     document.querySelector("#side h1").after(warning);
@@ -100,12 +99,16 @@
       if (s.period && !vintage.includes(s.period)) installed.append(el("small", "Period · " + s.period));
       if (pin.retrieved || s.retrieved || !s.vintage) installed.append(el("small", "Retrieved · " + fmt(pin.retrieved || s.retrieved)));
       const stamp = el("td", r.checked ? fmt(r.checked) : "No check yet");
+      if (r.requested) stamp.append(el("small", "Requested · " + fmt(r.requested)));
       if (r.signal?.modified && !/^\d{14}/.test(r.signal.modified)) stamp.append(el("small", "Source modified · " + r.signal.modified));
       result.append(el("b", r.status, "mf-badge mf-" + r.status), el("small", r.reason || ""));
       if (r.signal?.sha256) {
         const detail = el("details");
         detail.append(el("summary", "Revision evidence"), el("small", "Source SHA-256 " + r.signal.sha256));
         if (r.signal.idsSha256) detail.append(el("small", "Ordered IDs " + r.signal.idsSha256));
+        if (r.signal.scope) detail.append(el("small", "Compared · "+r.signal.scope.fields+
+          (r.signal.scope.geometry?" and geometry":"")+" · "+r.signal.scope.count.toLocaleString()+" rows"));
+        if (r.signal.transferBytes!=null) detail.append(el("small", "Response bodies · "+r.signal.transferBytes.toLocaleString()+" bytes"));
         if (r.signal.count) detail.append(el("small", r.signal.count.toLocaleString() + " source records"));
         if (r.counts) for (const [k, n] of Object.entries(r.counts)) detail.append(el("small", k + " · " + n));
         result.append(detail);
@@ -133,190 +136,61 @@
     requireCheck(r.ok, "Published file unavailable. Kept the installed edition.");
     return r;
   }
-  async function verifiedText(path, sha, signal) {
-    requireCheck(digest(sha) && globalThis.crypto?.subtle, "Cannot verify replacement bytes in this browser.");
-    const bytes = await (await get(path, signal)).arrayBuffer();
-    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-    requireCheck(Array.from(hash, v => v.toString(16).padStart(2, "0")).join("") === sha,
-      "Published file failed its SHA-256 check. No replacements activated.");
-    return new TextDecoder("utf-8", {fatal:true}).decode(bytes);
-  }
-  async function readLayer(name, path, sha, signal) {
-    const text = await verifiedText(path, sha, signal);
-    return decodeLayer(name, text);
-  }
-  async function decodeLayer(name, text) {
-    const prefix = 'CAdata("' + name + '","';
-    requireCheck(text.startsWith(prefix) && text.trimEnd().endsWith('");'));
-    const b64 = text.trimEnd().slice(prefix.length, -3);
-    requireCheck(/^[A-Za-z0-9+/]+={0,2}$/.test(b64));
-    const records = await caUnzip(b64).json();
-    requireCheck(Array.isArray(records) && records.length > 0);
-    return records;
-  }
-  function facilityGroups(rows) {
-    const groups = new Map();
-    for (const r of rows) {
-      const key = JSON.stringify([r.Kind,r.FacilityKey,r.FacilityID]);
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(r);
-    }
-    return groups;
-  }
-  function repeatedSites(rows) {
-    return rows.map(r => JSON.stringify(Object.keys(r).sort()
-      .filter(k => !["id","OBJECTID","layer"].includes(k)).map(k => [k,r[k]]))).sort().join("\n");
-  }
-  // The host checks source IDs and geometry twice. Independently check the
-  // projected rows against the actual pinned release before any route changes.
-  function compareLayer(name, before, after) {
-    requireCheck(before.length === after.length);
-    const inventory = ["row","materials","nonenergy","lua"].includes(name);
-    const sites = name === "facilities" ? new Map(before.map(r => [r.id,r])) : null;
-    const seen = new Set();
-    for (let i = 0; i < after.length; ++i) {
-      const r = after[i], old = sites ? sites.get(r.id) : before[i];
-      requireCheck(old && r.id === old.id && !seen.has(r.id) && typeof r.name === "string");
-      seen.add(r.id);
-      if (sites) {
-        requireCheck(sameKeys(r,Object.keys(old).filter(k => k !== "layer")) &&
-          r.Kind === old.Kind && r.OBJECTID === old.OBJECTID && r.FacilityKey && r.FacilityID &&
-          Object.keys(r).every(k => ["x","y"].includes(k) || typeof r[k] === "string") &&
-          Number.isFinite(r.x) && Number.isFinite(r.y) && r.x > -125 && r.x < -113 && r.y > 32 && r.y < 43);
-      } else {
-        requireCheck(r.url === old.url && JSON.stringify(r.g) === JSON.stringify(old.g) &&
-          typeof r.status === "string" && r.status && (r.acres == null || (Number.isFinite(r.acres) && r.acres >= 0)));
-        if (inventory) requireCheck(["disp","status","typeCode","product","location"].every(k => r[k] === old[k]));
-        else requireCheck(r.status.toLowerCase() !== "closed");
+  // The receipt can describe the installed edition but cannot supply scripts,
+  // paths or replacement rows. Only a checked, atomically switched index can.
+  function verifyReceipt(data, active) {
+    const {edition, rows}=data;
+    requireCheck(data.complete===true && edition?.schema===1 && edition.id===data.active &&
+      edition.installedSha256===version.installedSha256 && sameKeys(rows,all.map(s=>s.id)) &&
+      recent(data.completed), "Missing, expired or inconsistent check.");
+    if(active) {
+      requireCheck(data.active===version.id, "A different edition is available. Reload the map.");
+      for(const group of ["routes","hashes","pins"]) {
+        requireCheck(sameKeys(edition[group],Object.keys(version[group])));
+        for(const k of Object.keys(version[group]))
+          requireCheck(JSON.stringify(edition[group][k])===JSON.stringify(version[group][k]));
       }
     }
-    if (sites) {
-      const prior = facilityGroups(before), next = facilityGroups(after);
-      requireCheck(prior.size === next.size);
-      for (const [key, group] of prior) {
-        const proposed = next.get(key);
-        requireCheck(proposed?.length === group.length &&
-          (group.length === 1 || repeatedSites(group) === repeatedSites(proposed)));
-      }
+    for(const s of all) {
+      const row=rows[s.id], sig=row?.signal, pin=edition.pins[s.id] || s;
+      requireCheck(row && choices.slice(1,6).includes(row.status) && typeof row.reason==="string");
+      if(!["FRESH","UPDATED"].includes(row.status))continue;
+      requireCheck(recent(row.checked) && Date.parse(row.checked)<=Date.parse(data.completed) &&
+        digest(sig?.sha256) && sig.sha256===pin.sha256 &&
+        (s.kind==="file" ? Number.isSafeInteger(sig.bytes) && sig.bytes>0 :
+         s.kind==="arcgis" && sig.fullReads===2 && sig.count===pin.count &&
+         sig.count>0 && digest(sig.idsSha256) && sig.idsSha256===pin.idsSha256));
+      if(row.status==="UPDATED")requireCheck(data.base!==data.active && pin.retrieved===row.checked);
     }
   }
-  async function published(data, signal) {
-    const {edition, rows} = data;
-    requireCheck(data.schema === 2 && data.complete === true && data.base === version.id &&
-      edition?.schema === 1 && edition.id === data.active && edition.installedSha256 === version.installedSha256 &&
-      sameKeys(rows, all.map(s => s.id)), "Missing, incomplete or mismatched published check.");
-    requireCheck(recent(data.completed), "Published check is invalid, future-dated or over 24 hours old.");
-    const updates = [], paths = [];
-    for (const s of all) {
-      const r = rows[s.id], sig = r?.signal;
-      requireCheck(r && choices.slice(1,6).includes(r.status) && typeof r.reason === "string");
-      if (!["FRESH","UPDATED"].includes(r.status)) continue;
-      requireCheck(recent(r.checked) && Date.parse(r.checked) <= Date.parse(data.completed) &&
-        digest(sig?.sha256) && (s.kind === "file" ? Number.isSafeInteger(sig.bytes) && sig.bytes > 0 :
-          s.kind === "arcgis" && sig.fullReads === 2 && sig.count === s.count && sig.idsSha256 === s.idsSha256));
-      if (r.status === "FRESH") requireCheck(sig.sha256 === s.sha256);
-      else {
-        const pin = edition.pins[s.id];
-        requireCheck(pin && pin.sha256 === sig.sha256 && sig.sha256 !== s.sha256 &&
-          pin.count === s.count && pin.idsSha256 === s.idsSha256 && pin.retrieved === r.checked &&
-          typeof pin.vintage === "string");
-        updates.push(s.id);
-      }
-    }
-    const proposed = new Set(updates);
-    for (const [path, name] of caPublished.layers) {
-      const group = caPublished.sources[name];
-      if (!group.some(id => proposed.has(id))) continue;
-      for (const id of group) {
-        requireCheck(["FRESH","UPDATED"].includes(rows[id]?.status));
-        proposed.delete(id);
-      }
-      paths.push(path);
-    }
-    requireCheck(!proposed.size && sameKeys(edition.pins, updates) && sameKeys(edition.routes, paths) &&
-      sameKeys(edition.hashes, paths) && (paths.length ? /^[a-f0-9]{24}$/.test(edition.id) : edition.id === version.id));
-    const staged = new Map();
-    if (file && paths.length) {
-      for (const id of updates) rows[id] = {...rows[id], status:"UNVERIFIABLE",
-        reason:"This download cannot verify hosted replacements. Open the hosted map or run the local helper."};
-    } else if (paths.length) {
-      const pins = JSON.parse(await verifiedText("mapfresh/installed.json", version.installedSha256, signal));
-      for (const path of paths) {
-        const name = caPublished.layers.get(path), sha = edition.hashes[path], route = edition.routes[path];
-        requireCheck(digest(sha) && sha !== pins[path] && route === "mapfresh/versions/" + edition.id + "/" + sha + ".js");
-        const [before, after] = await Promise.all([
-          readLayer(name, path, pins[path], signal), readLayer(name, route, sha, signal)
-        ]);
-        compareLayer(name, before, after);
-        staged.set(name, after);
-      }
-    }
-    requireCheck(!signal.aborted && caPublished.select(staged), "Verification timed out. Kept the installed edition.");
-    if (staged.size) activeVersion = edition;
-    feed = data;
-    banner = (file ? "Bundled runner check · " : "Published runner check · ") + fmt(data.completed) +
-      (file ? ". Saved result only. Use Open California Map.pyw for automatic Windows checks." :
-        staged.size ? ". Verified replacements are active in this tab." : ". Checked on the host, read on open.");
+  function published(data) {
+    requireCheck(data.schema===2);
+    verifyReceipt(data,true);
+    feed=data;
+    banner=(file?"Bundled runner check · ":"Published runner check · ")+fmt(data.completed)+
+      (file?". Saved result only. Use Open California Map.pyw for automatic Windows checks.":"");
     render();
   }
-  // The authenticated helper returns only the immutable objects committed by
-  // this pass. Keep the visible edition while checking the complete set.
-  async function activate(data) {
-    const {edition,rows,objects}=data;
-    requireCheck(recent(data.completed) && sameKeys(rows,all.map(s=>s.id)) &&
-      edition?.schema===1 && edition.id===data.active && edition.installedSha256===version.installedSha256);
-    const updates = new Set(all.filter(s=>rows[s.id].status==="UPDATED").map(s=>s.id));
-    const paths = [...caPublished.layers].filter(([,name])=>caPublished.sources[name].some(k=>updates.has(k)));
-    requireCheck(sameKeys(objects,paths.map(([path])=>path)));
-    if (!paths.length) {
-      requireCheck(!updates.size && data.active===version.id);
-      return;
-    }
-    requireCheck(/^[a-f0-9]{24}$/.test(data.active) && data.active!==version.id);
-    const staged = new Map();
-    for (const [path,name] of paths) {
-      for (const id of caPublished.sources[name]) {
-        const r=rows[id], pin=edition.pins[id] || all.find(s=>s.id===id);
-        requireCheck(["FRESH","UPDATED"].includes(r.status) && recent(r.checked) &&
-          Date.parse(r.checked)<=Date.parse(data.completed) && r.signal.fullReads===2 &&
-          r.signal.sha256===pin.sha256 && r.signal.count===pin.count && r.signal.idsSha256===pin.idsSha256);
-        if (updates.has(id)) requireCheck(pin.retrieved===r.checked && pin.sha256!==(version.pins[id]||all.find(s=>s.id===id)).sha256);
-        updates.delete(id);
+  let sessionData=false;
+  document.addEventListener("california:update-overlay",()=>{sessionData=true;});
+  function ingest(data) {
+    requireCheck(data.schema===1 && !!data.rows && data.base===version.id,
+      "The check belongs to another map version. Reload to check this edition.");
+    if(data.complete) {
+      requireCheck(data.verified===true);
+      verifyReceipt(data,data.active===version.id);
+      if(data.commitError)banner="No changes applied. "+data.commitError;
+      if(data.active!==version.id) {
+        banner="Verified edition ready. Reload to open it.";
+        // A reload also rebuilds every live index. Never discard a session import.
+        if(!sessionData && !document.querySelector("dialog[open],input[type=file]:valid:required")) {
+          if(ready)save();
+          location.reload();
+          return;
+        }
       }
-      const sha=edition.hashes[path], text=objects[path];
-      requireCheck(digest(sha) && typeof text==="string" &&
-        edition.routes[path]==="mapfresh/versions/"+edition.id+"/"+sha+".js");
-      const hash=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)));
-      requireCheck(Array.from(hash,v=>v.toString(16).padStart(2,"0")).join("")===sha);
-      const after=await decodeLayer(name,text);
-      await obtain(name);
-      const prior=db[name], joined=!!mlrsLayer[name];
-      compareLayer(name,joined?prior.map(r=>({...r,g:r.g?true:null})):prior,after);
-      for (let i=0;i<after.length;i++) {
-        const row=after[i];
-        row.layer=name;
-        if (joined) row.g=prior[i].g;
-        if (row.g) bounds(row);
-      }
-      staged.set(name,after);
     }
-    requireCheck(!updates.size);
-    // No await or UI callback between assignments. Joined polygon rings and
-    // serials have already been verified. New arrays get fresh spatial indices.
-    for (const [name,arr] of staged) db[name]=arr;
-    activeVersion=edition;
-    if (db.well) recountWellSTAR();
-    if (ready) {
-      if (currentHits.some(r=>staged.has(r.layer))) clearCard(false);
-      stopHover(); draw(); showList(); window.CAEngineering?.selection();
-    }
-    banner="Verified replacements are active in this tab.";
-  }
-  async function ingest(data) {
-    if (data.schema !== 1 || !data.rows || data.base !== version.id)
-      throw Error("The check belongs to another map version. Reload to check this edition.");
-    if (data.complete) await activate(data);
-    feed = data;
+    feed=data;
     render();
   }
   async function check() {
@@ -325,7 +199,7 @@
         const signal = AbortSignal.timeout(45000);
         const data = file ? JSON.parse(document.getElementById("ca-snapshot").textContent) :
           await (await get("mapfresh/status.json", signal)).json();
-        await published(data, signal);
+        published(data);
         return;
       }
       const config = window.CAFreshLocal;
@@ -348,13 +222,12 @@
       while (true) {
         if (data.failure) throw Error(data.failure);
         requireCheck(data.run===id);
-        await ingest(data);
+        ingest(data);
         if (data.complete) break;
         await pause(2200);
         data = await request("state/" + id);
       }
     } catch (err) {
-      caPublished.select();
       feed = {};
       failed = true;
       banner = local ? "Local check unavailable. Open the map with Open California Map.pyw. " + err.message :

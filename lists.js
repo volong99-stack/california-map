@@ -168,6 +168,42 @@ function go(r){
  if(r.box){let [x,y,X,Y]=r.box;map.fitBounds([[y,x],[Y,X]],{maxZoom:15,paddingTopLeft:[14,20],paddingBottomRight:[Math.min(445,map.getSize().x*.48),30]})}
  else if(r.y!=null){let z=Math.max(14,map.getZoom());map.setView(map.unproject(map.project([r.y,r.x],z).add([Math.min(215,map.getSize().x*.24),0]),z),z)}
 }
+let revisionData;
+function revisionLink(r){
+ const src=({well:'calgem-wells',permits:'calgem-permits',field:'calgem-fields',
+   facilities:({Tank:'calgem-tanks','Pit/Sump':'calgem-pits',Setting:'calgem-settings'})[r.Kind]})[r.layer];
+ if(!src||r.local)return;
+ const key=r.layer==='facilities'?[r.Kind,r.FacilityKey,r.FacilityID,r.id].join('|'):
+   r.layer==='field'?r.code+'|'+r.name:r.id;
+ const panel=document.createElement('details'), head=document.createElement('summary');
+ head.textContent='Record history';panel.append(head);$('pointBody').append(panel);
+ panel.ontoggle=async()=>{
+  if(!panel.open||panel.childElementCount>1)return;
+  const info=document.createElement('div');panel.append(info);
+  info.textContent='Reading history…';
+  try{
+   const history=await (revisionData??=data('revisions'));
+   const lines=[];
+   for(const edition of [...history].reverse()){
+    const item=edition.inputs[src], fields=[];
+    if(item?.added.includes(key))fields.push('Added');
+    if(item?.absent.includes(key))fields.push('Outside this pull · retained');
+    for(const group of ['backfills','corrections','locators']){
+     for(const [k,[a,b]] of Object.entries(item?.[group]?.[key]||{}))
+       fields.push(k+' · '+(a===''?'blank':a)+' → '+(b===''?'blank':b));
+    }
+    const dates=r.layer==='well'&&edition.dependencies.approvedDates?.[key];
+    if(dates)fields.push('Latest approved notice · '+(dates[0]||'none')+' → '+(dates[1]||'none'));
+    if(fields.length){
+     const evidence=item||edition.inputs['calgem-permits'];
+     lines.push(evidence.source+' · '+evidence.checked+' · '+evidence.sha256.slice(0,12),...fields);
+    }
+   }
+   info.style.whiteSpace='pre-wrap';
+   info.textContent=lines.join('\n')||'Unchanged since the base edition.';
+  }catch{info.textContent='History unavailable. Check the edition files.'}
+ };
+}
 async function select(r,zoom=true,records=[],ll=null){
  if(!canSelect(r))return;
  clearCard(false);selected=r;window.CAEngineering?.selection();const k=r.layer,token=cardToken;
@@ -185,7 +221,7 @@ async function select(r,zoom=true,records=[],ll=null){
   if(!r.local)s+='<div class="tools"><button type="button" id="well-archive" data-archive-api="04'+esc(r.id)+'">Monthly records · 1977–2026</button><span class="muted">Check reporting suffixes for this surface prefix</span></div>';
   s+=table([['API',r.id],['WellSTAR surface API',r.local?'':'04'+r.id],['Status',r.status],['Well type',r.type],['Operator',r.operator],['Lease name',r.lease],['County / area',r.county],['Field',r.field],['Field area',r.area],['Location',r.y+', '+r.x],['Source',r.source],['Survey',r.town&&r.town+' '+r.section],['Directional',r.directional],['Endpoint / path',r.geometrySource],['Idle source status',r.status],['Producer-only idle screen',r.local?null:r.producerIdle?'Eligible':!['Oil & Gas','Gas','Dry Gas','Liquefied Gas'].includes(r.type)?'Outside producer-only scope · CHECK':!r.prodMonths?'CHECK · no reported history':'No qualifying streak in snapshot'],['Spud',r.spud],['Latest approved notice',r.permit],['Surface',r.surface],['Jurisdiction',r.jurisdiction],['Confirmed idle months',r.idle?r.zeroMonths:null],['Last WellSTAR report (2020+)',monthText(r.lastReport)],['Latest positive oil/gas',monthText(r.lastReportedProd)],['Latest positive injection',monthText(r.lastReportedInj)],['Oil since 2020 (bbl)',r.oil],['Gas since 2020 (Mcf)',r.gas],['Water since 2020 (bbl)',r.water],['Injected water/steam',r.injFluid],['Injected gas/air',r.injGas],['Startup (bbl/day)',r.startup],['Jun–Aug (bbl/day)',r.oil3]]);
   if(excludedFromIdle(r))s+='<div class="note">Excluded from the idle ranking · '+esc(r.type)+(idleRole(r)?' · August 2026 injection filing '+idleRole(r):'')+' · '+fmt(r.zeroMonths)+' confirmed zero months. Review injection volumes separately.</div>';
-  if(r.directional==='Y')s+='<div class="note">Directional surface point only. No completed interval was verified for holding credit.</div>';
+  if(/horizontal/i.test(r.type)||['H','Y','D'].includes(r.directional))s+='<div class="note">Directional surface point only. No completed interval was verified for holding credit.</div>';
   if(r.operator&&!r.local)s+='<button id="opLink" class="link">Other visible wells operated by '+esc(r.operator)+'</button>';
   if(r.points?.length)s+='<h3>Reporting points and pools</h3>'+r.points.map(p=>'<div>'+esc(p[0])+' · '+esc(p[1])+'/'+esc(p[2])+'/'+esc(p[3])+' · <b>'+esc(p[4])+'</b></div>').join('');
   if(credited.has(r.id)&&credited.get(r.id).some(a=>isOn(caseMap.get(a)?.layer)))s+='<h3>Credited federal cases</h3>'+caseLinks(credited.get(r.id).filter(a=>isOn(caseMap.get(a)?.layer)));
@@ -214,7 +250,14 @@ async function select(r,zoom=true,records=[],ll=null){
   if(r.url)s+=link('MLRS record ↗',r.url);
   const calgem='https://gis.conservation.ca.gov/server/rest/services/';
   const source=k==='field'?'CalGEM/Admin_Bounds/MapServer/0':k==='permits'?'WellSTAR/Notices/MapServer/1':k==='facilities'?'WellSTAR/Facilities/MapServer/'+({'Tank':0,'Pit/Sump':1,'Setting':2})[r.Kind]:null;
-  if(source)s+=link('CalGEM record ↗',calgem+source+'/query?objectIds='+(r.OBJECTID||r.id)+'&outFields=*&returnGeometry=false&f=pjson');
+  if(source){
+   const quoted=v=>"'"+String(v).replaceAll("'","''")+"'";
+   const key=k==='permits'?'NoticePermitNumber='+quoted(r.NoticePermitNumber):
+    k==='field'?'FIELD_CODE='+quoted(r.code)+' AND NAME='+quoted(r.name):
+    (r.Kind==='Tank'?'FacilityTankKey':'FacilityKey')+'='+Number(r.FacilityKey)+' AND '+
+    ({Tank:'TankID','Pit/Sump':'PitID',Setting:'FacilityID'})[r.Kind]+'='+quoted(r.FacilityID);
+   s+=link('CalGEM record ↗',calgem+source+'/query?where='+encodeURIComponent(key)+'&outFields=*&returnGeometry=false&f=pjson');
+  }
   if(k==='reported'){hkey=r.id;s+='<p class="muted">Reported totals by exact source key. Boundaries may be unavailable. Survey summaries exclude directional wells.</p>'}
   if(r.API8&&isOn('well')&&apiMap.has(r.API8)&&filtered.includes(apiMap.get(r.API8)))s+='<p>Well '+jump(apiMap.get(r.API8))+'</p>';
   if(['county','field','section','township'].includes(k)){
@@ -224,6 +267,7 @@ async function select(r,zoom=true,records=[],ll=null){
   }
  }
  $('pointBody').innerHTML=s;
+ revisionLink(r);
  if(r.local)window.NMManualUI.details($('pointBody'),r);
  $('detail').innerHTML='<b>'+esc(names[k]+' · '+(r.name||r.id))+'</b>'+s.replace(/<div class="tools">.*?<\/div>/g,'').replace(/<button id="(?:opLink|filterArea)".*?<\/button>/g,'').replace(/ id="[^"]*"/g,'');
  if(fed.includes(k)){

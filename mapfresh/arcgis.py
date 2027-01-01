@@ -8,6 +8,8 @@ The caller reconciles these observations to installed, verified layer pins.
 from __future__ import annotations
 
 import ctypes
+import contextvars
+import pull_store
 import datetime as dt
 import gzip
 import hashlib
@@ -61,12 +63,12 @@ def _get(url, **params):
                                    "Pragma": "no-cache", "Accept-Encoding": "gzip"})
     for attempt in range(3):
         try:
-            with request.urlopen(req, timeout=55) as reply:
-                if parse.urlsplit(reply.geturl()).scheme != "https":
-                    raise ArcInvalid("ArcGIS redirected away from HTTPS")
-                body = reply.read()
-                if reply.headers.get("Content-Encoding", "").lower() == "gzip":
-                    body = gzip.decompress(body)
+            receipt, headers = pull_store.transfer(req, 55)
+            if parse.urlsplit(receipt['finalUrl']).scheme != "https":
+                raise ArcInvalid("ArcGIS redirected away from HTTPS")
+            body = pull_store.object_path(receipt).read_bytes()
+            if headers.get("Content-Encoding", "").lower() == "gzip":
+                body = gzip.decompress(body)
             break
         except (OSError, http.client.HTTPException, EOFError) as exc:
             if attempt == 2 or (isinstance(exc, error.HTTPError)
@@ -179,7 +181,7 @@ def _scan(query, filters, oid, ids, options, required, size, output=None):
     # polygon page must not cause all following pages to accumulate in memory.
     with ThreadPoolExecutor(max_workers=2) as pool:
         for base in range(0, len(ids), size * 2):
-            futures = [pool.submit(_page, query, filters, oid, ids[i:i + size], options, required)
+            futures = [pool.submit(contextvars.copy_context().run, _page, query, filters, oid, ids[i:i + size], options, required)
                        for i in range(base, min(base + size * 2, len(ids)), size)]
             for future in futures:
                 page = future.result()
@@ -218,7 +220,7 @@ def collect(source, stage):
         if not selected <= required or oid not in selected:
             raise ArcInvalid("A required layer field has changed")
         required = selected
-    options = dict(outFields=selection, returnGeometry="true", outSR=4326, f=source.get("format", "json"))
+    options = dict(outFields=selection, returnGeometry="false" if source.get("noGeometry") else "true", outSR=4326, f=source.get("format", "json"))
     if "geometryPrecision" in source:
         options["geometryPrecision"] = source["geometryPrecision"]
     for dim in ("M", "Z"):

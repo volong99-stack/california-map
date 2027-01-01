@@ -5,12 +5,12 @@ window.CAFreshSources=[
   "layers": [
    "API inventory, production and case joins"
   ],
-  "vintage": "Map pull 2026-12-31",
+  "vintage": "Verified revision 57578c20bc8d",
   "kind": "arcgis",
   "url": "https://gis.conservation.ca.gov/server/rest/services/WellSTAR/Wells/MapServer/0",
   "format": "json",
-  "retrieved": "2026-12-31T20:43:46.708503+00:00",
-  "sha256": "231d0b0ec7c7c992d26fa2b9dc7a6323c0c865b835382cd667818a0a95ab6b1a",
+  "retrieved": "2027-01-01T21:07:40+00:00",
+  "sha256": "57578c20bc8d53b4f775008fd5adbd780a3ca73ac427affd89710f647e40b5f4",
   "idsSha256": "db3c714fee9fbb5229fb39b0afaf6aefb35b0ceaac8f4a4e0dd316331bdabcd5",
   "count": 242689
  },
@@ -35,14 +35,14 @@ window.CAFreshSources=[
   "layers": [
    "Permits and well summaries"
   ],
-  "vintage": "Map pull 2026-12-31",
+  "vintage": "Verified revision 768bd2c03219",
   "kind": "arcgis",
   "url": "https://gis.conservation.ca.gov/server/rest/services/WellSTAR/Notices/MapServer/1",
   "format": "json",
-  "retrieved": "2026-12-31T20:43:42.638681+00:00",
-  "sha256": "ef1b5f09159ae3a1a38e098066cbaaacaf8ceeb47841a7654690f417f1ec0906",
-  "idsSha256": "7aa8dbce5d3f3c9321a0b8d49715670052cd7c7274f38c08855f51628b4a1042",
-  "count": 8538
+  "retrieved": "2027-01-01T21:03:49+00:00",
+  "sha256": "768bd2c032195911eb84cbef09379fc0ce6d336b64fa8315bfaad7efb58fc668",
+  "idsSha256": "5df34b99a49ef3b66db8ab9babb6bc716137d1de3474c8aa453e00b2d05371e5",
+  "count": 8576
  },
  {
   "id": "calgem-tanks",
@@ -50,12 +50,12 @@ window.CAFreshSources=[
   "layers": [
    "Facilities"
   ],
-  "vintage": "Map pull 2026-12-31",
+  "vintage": "Verified revision ea631a0a02aa",
   "kind": "arcgis",
   "url": "https://gis.conservation.ca.gov/server/rest/services/WellSTAR/Facilities/MapServer/0",
   "format": "json",
-  "retrieved": "2026-12-31T20:43:47.067326+00:00",
-  "sha256": "88755593db726e0c4e708f3bd6e501c064301895f9e8fdf82b8a4332bb6cf423",
+  "retrieved": "2027-01-01T21:04:41+00:00",
+  "sha256": "ea631a0a02aaad5c631e1ddb7bf9019ce8d76ede0ba0973ea44de9a916b14476",
   "idsSha256": "bd8304362632ff47078fe2c371f8e866fbdc32b7f183123872edcb0250f7c9d9",
   "count": 17162
  },
@@ -80,12 +80,12 @@ window.CAFreshSources=[
   "layers": [
    "Facilities"
   ],
-  "vintage": "Map pull 2026-12-31",
+  "vintage": "Verified revision 4c6f71fff0b7",
   "kind": "arcgis",
   "url": "https://gis.conservation.ca.gov/server/rest/services/WellSTAR/Facilities/MapServer/2",
   "format": "json",
-  "retrieved": "2026-12-31T20:43:50.290745+00:00",
-  "sha256": "5de4c731647cb0a784ef3721ac27bd53dd2563b2031a29d895c70749e9322798",
+  "retrieved": "2027-01-01T21:04:36+00:00",
+  "sha256": "4c6f71fff0b7c5df94fbd96eb2a14edcc6d4258d3d2e2711c4cc9be4ca911eec",
   "idsSha256": "5b0869696d6a9bbeec8aaf84a50f6833b5af9f839a11bb20c23ec059ed556db5",
   "count": 5018
  },
@@ -431,11 +431,12 @@ window.CAFreshSources=[
    "State agreements"
   ],
   "vintage": "Map pull 2027-01-01",
-  "kind": "file",
+  "kind": "manual",
   "url": "https://www.slc.ca.gov/wp-content/uploads/sites/355/Meeting_Summaries/1971_Documents/03-25-71/Items/032571C22.pdf",
   "sha256": "a9160054bc13d5ddd2b6916d47d8be74d4aaeae26e4ed6a68b8e6332ce1e5fde",
   "retrieved": "2027-01-01T06:57:33.444093+00:00",
-  "allowHtml": false
+  "allowHtml": false,
+  "reason": "Historical reference. Excluded from agency data service checks."
  },
  {
   "id": "cslc-lbu-pdf",
@@ -444,11 +445,12 @@ window.CAFreshSources=[
    "State agreements"
   ],
   "vintage": "Map pull 2027-01-01",
-  "kind": "file",
+  "kind": "manual",
   "url": "https://www.slc.ca.gov/wp-content/uploads/sites/355/Meeting_Summaries/1994_Documents/11-15-94/Items/111594C119.pdf",
   "sha256": "412bd03beac511e182b11623babb523116111601f456179a4def6448295c3e16",
   "retrieved": "2027-01-01T06:57:32.962990+00:00",
-  "allowHtml": false
+  "allowHtml": false,
+  "reason": "Historical reference. Excluded from agency data service checks."
  },
  {
   "id": "cslc-line-pdf",
@@ -457,11 +459,12 @@ window.CAFreshSources=[
    "State agreements"
   ],
   "vintage": "Map pull 2027-01-01",
-  "kind": "file",
+  "kind": "manual",
   "url": "https://www.slc.ca.gov/wp-content/uploads/sites/355/Meeting_Summaries/1971_Documents/07-26-71/Items/072671C14.pdf",
   "sha256": "be2d9e0cfb878091c7c8a964955f18fb30ca5bafbdf1ba976bb133ea6037329d",
   "retrieved": "2027-01-01T06:57:33.579840+00:00",
-  "allowHtml": false
+  "allowHtml": false,
+  "reason": "Historical reference. Excluded from agency data service checks."
  },
  {
   "id": "cslc-mainzone-pdf",
@@ -470,11 +473,12 @@ window.CAFreshSources=[
    "State agreements"
   ],
   "vintage": "Map pull 2027-01-01",
-  "kind": "file",
+  "kind": "manual",
   "url": "https://www.slc.ca.gov/wp-content/uploads/sites/355/Meeting_Summaries/1972_Documents/07-06-72/Items/070672C09.pdf",
   "sha256": "913b05b1e809cc58c8ad261a349fdfbb254f93c6a46ddb1067023a144cbd2f3a",
   "retrieved": "2027-01-01T06:57:33.366737+00:00",
-  "allowHtml": false
+  "allowHtml": false,
+  "reason": "Historical reference. Excluded from agency data service checks."
  },
  {
   "id": "cslc-mainzone8-pdf",
@@ -483,11 +487,12 @@ window.CAFreshSources=[
    "State agreements"
   ],
   "vintage": "Map pull 2027-01-01",
-  "kind": "file",
+  "kind": "manual",
   "url": "https://www.slc.ca.gov/wp-content/uploads/sites/355/Meeting_Summaries/1972_Documents/03-30-72/Items/033072C08.pdf",
   "sha256": "1ac9ef033059d33527798cc85ba9e1bb33cfbe403126c5a92fb39688201878ec",
   "retrieved": "2027-01-01T07:00:57.014035+00:00",
-  "allowHtml": false
+  "allowHtml": false,
+  "reason": "Historical reference. Excluded from agency data service checks."
  },
  {
   "id": "cslc-mello-pdf",
@@ -496,11 +501,12 @@ window.CAFreshSources=[
    "State agreements"
   ],
   "vintage": "Map pull 2027-01-01",
-  "kind": "file",
+  "kind": "manual",
   "url": "https://www.slc.ca.gov/wp-content/uploads/sites/355/Meeting_Summaries/2005_Documents/04-26-05/Items/042605C79.pdf",
   "sha256": "4dee6cc5c6b328477e43408bd672a0fd7be09a25344a02bc15fb611b27100ad9",
   "retrieved": "2027-01-01T06:57:33.082268+00:00",
-  "allowHtml": false
+  "allowHtml": false,
+  "reason": "Historical reference. Excluded from agency data service checks."
  },
  {
   "id": "cslc-origLBU-pdf",
@@ -509,11 +515,12 @@ window.CAFreshSources=[
    "State agreements"
   ],
   "vintage": "Map pull 2027-01-01",
-  "kind": "file",
+  "kind": "manual",
   "url": "https://www.slc.ca.gov/wp-content/uploads/sites/355/Meeting_Summaries/1964_Documents/10-09-64/Items/100964C02.pdf",
   "sha256": "831dd3af9b549818467aa3a28bf9439bc47b5acb1f90eae9ea5301739c78775d",
   "retrieved": "2027-01-01T07:00:57.055457+00:00",
-  "allowHtml": false
+  "allowHtml": false,
+  "reason": "Historical reference. Excluded from agency data service checks."
  },
  {
   "id": "cslc-pool-pdf",
@@ -522,11 +529,12 @@ window.CAFreshSources=[
    "State agreements"
   ],
   "vintage": "Map pull 2027-01-01",
-  "kind": "file",
+  "kind": "manual",
   "url": "https://www.slc.ca.gov/wp-content/uploads/sites/355/Meeting_Summaries/2013_Documents/12-02-13/Items_and_Exhibits/C104.pdf",
   "sha256": "e736f886c1b50743ba30ba5efe5e08ead4a3a9be184b14a1fd1c2183e55675b5",
   "retrieved": "2027-01-01T06:57:33.138164+00:00",
-  "allowHtml": false
+  "allowHtml": false,
+  "reason": "Historical reference. Excluded from agency data service checks."
  },
  {
   "id": "cslc-poolminutes-pdf",
@@ -535,11 +543,12 @@ window.CAFreshSources=[
    "State agreements"
   ],
   "vintage": "Map pull 2027-01-01",
-  "kind": "file",
+  "kind": "manual",
   "url": "https://www.slc.ca.gov/wp-content/uploads/sites/355/Meeting_Summaries/2013_Documents/12-02-13/Minutes.pdf",
   "sha256": "66908dca0d8762ee2880dfdd66cbfea818dc594eed5f452a9b9262eff33d98cb",
   "retrieved": "2027-01-01T07:00:57.310481+00:00",
-  "allowHtml": false
+  "allowHtml": false,
+  "reason": "Historical reference. Excluded from agency data service checks."
  },
  {
   "id": "cslc-royalty-pdf",
@@ -548,11 +557,12 @@ window.CAFreshSources=[
    "State agreements"
   ],
   "vintage": "Map pull 2027-01-01",
-  "kind": "file",
+  "kind": "manual",
   "url": "https://www.slc.ca.gov/wp-content/uploads/sites/355/Meeting_Summaries/1975_Documents/04-30-75/Items/043075C24.pdf",
   "sha256": "fa9fc0a8e8d350b00924b1d77759eca942cecf4984151b21ee4f70cd7681314f",
   "retrieved": "2027-01-01T06:57:33.619267+00:00",
-  "allowHtml": false
+  "allowHtml": false,
+  "reason": "Historical reference. Excluded from agency data service checks."
  },
  {
   "id": "cslc-slc0-all0-json",
@@ -613,11 +623,12 @@ window.CAFreshSources=[
    "State agreements"
   ],
   "vintage": "Map pull 2027-01-01",
-  "kind": "file",
+  "kind": "manual",
   "url": "https://www.slc.ca.gov/oil-and-gas/information-on-state-tidelands-oil-gas-leases/",
   "sha256": "0db1adcebf4f642efe36f94af2d8379d1784f2159fdd7d4c668d23e1530af88a",
   "retrieved": "2027-01-01T06:55:14.128987+00:00",
-  "allowHtml": true
+  "allowHtml": true,
+  "reason": "Historical reference. Excluded from agency data service checks."
  },
  {
   "id": "cslc-tract-pdf",
@@ -626,11 +637,12 @@ window.CAFreshSources=[
    "State agreements"
   ],
   "vintage": "Map pull 2027-01-01",
-  "kind": "file",
+  "kind": "manual",
   "url": "https://www.slc.ca.gov/wp-content/uploads/sites/355/Meeting_Summaries/2003_Documents/12-09-03/Items/120903R45.pdf",
   "sha256": "27fda0f0a6d5b9d51213b776b0b89acf773be9b7ba6accd02319d97c4369c0e5",
   "retrieved": "2027-01-01T06:57:33.114707+00:00",
-  "allowHtml": false
+  "allowHtml": false,
+  "reason": "Historical reference. Excluded from agency data service checks."
  },
  {
   "id": "blm-native-sma",
@@ -687,7 +699,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2020CaliforniaOilAndGasWellMonthlyInjection.csv",
   "retrieved": "2026-12-31T20:44:48.338729+00:00",
   "sha256": "b2726deb7d55ac6e23d072aeefd682bd899dd4940174894f21b5f8e81b1467be",
-  "period": "2020-01 to 2020-12"
+  "period": "2020-01 to 2020-12",
+  "etag": "\"ec64ed38ed27d71:0\"",
+  "bytes": 39753074,
+  "count": 520079
  },
  {
   "id": "wellstar-2020CaliforniaOilAndGasWellMonthlyProduction-csv",
@@ -700,7 +715,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2020CaliforniaOilAndGasWellMonthlyProduction.csv",
   "retrieved": "2026-12-31T20:44:51.009190+00:00",
   "sha256": "0b452526bba8bc059d9f8bcf5e29013ad9fb0e8106b93677195328be69259803",
-  "period": "2020-01 to 2020-12"
+  "period": "2020-01 to 2020-12",
+  "etag": "\"9f483a3bed27d71:0\"",
+  "bytes": 97504422,
+  "count": 1064765
  },
  {
   "id": "wellstar-2020CaliforniaOilAndGasWells-csv",
@@ -713,7 +731,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2020CaliforniaOilAndGasWells.csv",
   "retrieved": "2026-12-31T20:48:56.590862+00:00",
   "sha256": "55cec13721881aee77bb1dea2cb53efd25d77b0cf2457da9cea250eb39db959c",
-  "period": "2020"
+  "period": "2020",
+  "etag": "\"4285bc3ced27d71:0\"",
+  "bytes": 41419675,
+  "count": 222046
  },
  {
   "id": "wellstar-2021CaliforniaOilAndGasWellMonthlyInjection-csv",
@@ -726,7 +747,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2021CaliforniaOilAndGasWellMonthlyInjection.csv",
   "retrieved": "2026-12-31T20:44:42.798681+00:00",
   "sha256": "1b28f14db36d01928c6e674f9c9edf0a2d25b972dde5836891159112fba55fac",
-  "period": "2021-01 to 2021-12"
+  "period": "2021-01 to 2021-12",
+  "etag": "\"e11d588895ad81:0\"",
+  "bytes": 39118539,
+  "count": 510615
  },
  {
   "id": "wellstar-2021CaliforniaOilAndGasWellMonthlyProduction-csv",
@@ -739,7 +763,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2021CaliforniaOilAndGasWellMonthlyProduction.csv",
   "retrieved": "2026-12-31T20:44:46.146864+00:00",
   "sha256": "2826f0743408bf177a037bc062c90cf30ea773cdf7393c02400e59d361348b7a",
-  "period": "2021-01 to 2021-12"
+  "period": "2021-01 to 2021-12",
+  "etag": "\"948a57c895ad81:0\"",
+  "bytes": 92571772,
+  "count": 1053051
  },
  {
   "id": "wellstar-2021CaliforniaOilAndGasWells-csv",
@@ -752,7 +779,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2021CaliforniaOilAndGasWells.csv",
   "retrieved": "2026-12-31T20:48:53.928885+00:00",
   "sha256": "27d12f65455db0db814c60a51d4480d28a68704637173627ca5fa3f5f7565cb6",
-  "period": "2021"
+  "period": "2021",
+  "etag": "\"62d83510895ad81:0\"",
+  "bytes": 41736796,
+  "count": 223013
  },
  {
   "id": "wellstar-2022CaliforniaOilAndGasWellMonthlyInjection-csv",
@@ -765,7 +795,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2022CaliforniaOilAndGasWellMonthlyInjection.csv",
   "retrieved": "2026-12-31T20:44:41.121844+00:00",
   "sha256": "99fecce063a45e8fabcab605d6e60fa1fc89a7a923a6456fecca3e18122fd478",
-  "period": "2022-01 to 2022-12"
+  "period": "2022-01 to 2022-12",
+  "etag": "\"faba41f57764d91:0\"",
+  "bytes": 38487727,
+  "count": 500214
  },
  {
   "id": "wellstar-2022CaliforniaOilAndGasWellMonthlyProduction-csv",
@@ -778,7 +811,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2022CaliforniaOilAndGasWellMonthlyProduction.csv",
   "retrieved": "2026-12-31T20:44:49.974643+00:00",
   "sha256": "7963a2264fd7468fbb0951a3099c6d0d879321f6ba7c5584bf3582015161ef50",
-  "period": "2022-01 to 2022-12"
+  "period": "2022-01 to 2022-12",
+  "etag": "\"fb36d5f77764d91:0\"",
+  "bytes": 86824651,
+  "count": 986874
  },
  {
   "id": "wellstar-2022CaliforniaOilAndGasWells-csv",
@@ -791,7 +827,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2022CaliforniaOilAndGasWells.csv",
   "retrieved": "2026-12-31T20:48:53.325024+00:00",
   "sha256": "a5ccbddc7dc85cdd1f006c64585e6a41daaa98bc3721d1f715aa366a9c74838a",
-  "period": "2022"
+  "period": "2022",
+  "etag": "\"70854dfa7764d91:0\"",
+  "bytes": 42128939,
+  "count": 224129
  },
  {
   "id": "wellstar-2023CaliforniaOilAndGasWellMonthlyInjection-csv",
@@ -804,7 +843,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2023CaliforniaOilAndGasWellMonthlyInjection.csv",
   "retrieved": "2026-12-31T20:44:38.409462+00:00",
   "sha256": "3561d23450830cef4f5bba634b6b699d0f0342ea1a51122dd601a70ec554161f",
-  "period": "2023-01 to 2023-12"
+  "period": "2023-01 to 2023-12",
+  "etag": "\"cb574ec6dd83da1:0\"",
+  "bytes": 36229801,
+  "count": 469182
  },
  {
   "id": "wellstar-2023CaliforniaOilAndGasWellMonthlyProduction-csv",
@@ -817,7 +859,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2023CaliforniaOilAndGasWellMonthlyProduction.csv",
   "retrieved": "2026-12-31T20:44:38.276213+00:00",
   "sha256": "67344339bab5cddf0bbb33e8e914929ebd6ee3816ef2e9be3ab921fc149f886a",
-  "period": "2023-01 to 2023-12"
+  "period": "2023-01 to 2023-12",
+  "etag": "\"e9b172c8dd83da1:0\"",
+  "bytes": 92643383,
+  "count": 1047199
  },
  {
   "id": "wellstar-2023CaliforniaOilAndGasWells-csv",
@@ -830,7 +875,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2023CaliforniaOilAndGasWells.csv",
   "retrieved": "2026-12-31T20:49:01.811513+00:00",
   "sha256": "b4483c5983041d25d32b4e24038cc0e83af4e908b3bad2ceee574f1ad15405f0",
-  "period": "2023"
+  "period": "2023",
+  "etag": "\"666ccc9dd83da1:0\"",
+  "bytes": 42297090,
+  "count": 224781
  },
  {
   "id": "wellstar-2024CaliforniaOilAndGasWellMonthlyInjection-csv",
@@ -843,7 +891,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2024CaliforniaOilAndGasWellMonthlyInjection.csv",
   "retrieved": "2026-12-31T20:44:34.043200+00:00",
   "sha256": "ace4ee72259c305ab2a0ee71143b1363eeda65052c5aaeef66d3a70d0c926af8",
-  "period": "2024-01 to 2024-12"
+  "period": "2024-01 to 2024-12",
+  "etag": "\"2bf5719afa2db1:0\"",
+  "bytes": 27772258,
+  "count": 353027
  },
  {
   "id": "wellstar-2024CaliforniaOilAndGasWellMonthlyProduction-csv",
@@ -856,7 +907,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2024CaliforniaOilAndGasWellMonthlyProduction.csv",
   "retrieved": "2026-12-31T20:44:34.149499+00:00",
   "sha256": "541aa791398b1163645e8301b6a1f0a79c58f72413055e2cece7dad44eb21f7c",
-  "period": "2024-01 to 2024-12"
+  "period": "2024-01 to 2024-12",
+  "etag": "\"442db1aafa2db1:0\"",
+  "bytes": 89135376,
+  "count": 1010928
  },
  {
   "id": "wellstar-2024CaliforniaOilAndGasWells-csv",
@@ -869,7 +923,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2024CaliforniaOilAndGasWells.csv",
   "retrieved": "2026-12-31T20:48:49.770730+00:00",
   "sha256": "2fd17af420f189b51a4a5f7a6787020189a35ed784bbfad94689afff348ae02c",
-  "period": "2024"
+  "period": "2024",
+  "etag": "\"6749e61bafa2db1:0\"",
+  "bytes": 42550077,
+  "count": 225770
  },
  {
   "id": "wellstar-2025CaliforniaOilAndGasWellMonthlyInjection-csv",
@@ -882,7 +939,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2025CaliforniaOilAndGasWellMonthlyInjection.csv",
   "retrieved": "2026-12-31T20:44:31.024395+00:00",
   "sha256": "2fecb8627dc9546cdadef0c409976333ad585f48e94568076e723b19a30f0a37",
-  "period": "2025-01 to 2025-12"
+  "period": "2025-01 to 2025-12",
+  "etag": "\"1cb6ec7e80c1dc1:0\"",
+  "bytes": 26310045,
+  "count": 334066
  },
  {
   "id": "wellstar-2025CaliforniaOilAndGasWellMonthlyProduction-csv",
@@ -895,7 +955,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2025CaliforniaOilAndGasWellMonthlyProduction.csv",
   "retrieved": "2026-12-31T20:44:42.432372+00:00",
   "sha256": "c6a86c93a60a742fc29fe37c88ab309f5c82ff203237ad925b2953a4e6f75fba",
-  "period": "2025-01 to 2025-12"
+  "period": "2025-01 to 2025-12",
+  "etag": "\"19f3ac8080c1dc1:0\"",
+  "bytes": 84884014,
+  "count": 964163
  },
  {
   "id": "wellstar-2025CaliforniaOilAndGasWells-csv",
@@ -908,7 +971,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2025CaliforniaOilAndGasWells.csv",
   "retrieved": "2026-12-31T20:48:49.961869+00:00",
   "sha256": "cc846d389667f935453e920451c0f2d68f988c9127f3e3488344a50e9f5b845b",
-  "period": "2025"
+  "period": "2025",
+  "etag": "\"4afcb8180c1dc1:0\"",
+  "bytes": 43005772,
+  "count": 226711
  },
  {
   "id": "wellstar-2026CaliforniaOilAndGasWellMonthlyInjection-csv",
@@ -921,7 +987,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2026CaliforniaOilAndGasWellMonthlyInjection.csv",
   "retrieved": "2026-12-31T20:44:28.613943+00:00",
   "sha256": "4a7e55c817fcdbf6cbf643f415112e92a733765d19bc1f320875c13f94cc1de4",
-  "period": "2026-01 to 2026-09"
+  "period": "2026-01 to 2026-09",
+  "etag": "\"4fb38a30fa81dd1:0\"",
+  "bytes": 15402753,
+  "count": 192227
  },
  {
   "id": "wellstar-2026CaliforniaOilAndGasWellMonthlyProduction-csv",
@@ -934,7 +1003,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2026CaliforniaOilAndGasWellMonthlyProduction.csv",
   "retrieved": "2026-12-31T20:44:30.111617+00:00",
   "sha256": "529e4fc93f83c0104a862a4e81a34744565ca61e82724f405f42856fd3c7fd72",
-  "period": "2026-01 to 2026-10"
+  "period": "2026-01 to 2026-10",
+  "etag": "\"1262c8cdfa81dd1:0\"",
+  "bytes": 50647589,
+  "count": 568966
  },
  {
   "id": "wellstar-2026CaliforniaOilAndGasWells-csv",
@@ -947,7 +1019,10 @@ window.CAFreshSources=[
   "url": "https://calgem-pid.conservation.ca.gov/pid/2026CaliforniaOilAndGasWells.csv",
   "retrieved": "2026-12-31T20:47:46.466662+00:00",
   "sha256": "f4c4ef7abc2e008868c14bb2d22e71cf00e01bc4435d4f60fe1b79027f48cf3e",
-  "period": "2026"
+  "period": "2026",
+  "etag": "\"486a8e61fb81dd1:0\"",
+  "bytes": 43122891,
+  "count": 227200
  },
  {
   "id": "wellstar-012020WellStimulationDisclosureDatabase-BAK",

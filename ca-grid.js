@@ -14,14 +14,16 @@ const CAGrid=(()=>{
   for(const r of CASurvey[layer]){
    if(lookup.has(r.name))throw Error('Duplicate grid assignment '+r.name);
    r.layer=layer;bounds(r);attachArea(r);
-   if(!r.wells)throw Error('Unmatched reporting key '+r.name);
+   if(!r.wells)continue;
    rows.push(r);lookup.set(r.name,r);
    if(layer==='township')towns[r.name]=r;
   }
   const prefix=layer==='section'?'section:':'town:';
   for(const id of Object.keys(CAGridPools['|'])){
-   if(id.startsWith(prefix)&&lookup.has(id.slice(prefix.length))===!!CASurvey.unresolved[id])
-    throw Error('Inconsistent grid coverage '+id);
+   if(!id.startsWith(prefix))continue;
+   if(!lookup.has(id.slice(prefix.length))&&!CASurvey.unresolved[id])
+    CASurvey.unresolved[id]='No unique verified boundary for this reporting key. Volume retained.';
+   if(lookup.has(id.slice(prefix.length))&&CASurvey.unresolved[id])throw Error('Inconsistent grid coverage '+id);
   }
  }
  function stats(r){return r.surveyNote?undefined:scope?.[areaKey(r)]}

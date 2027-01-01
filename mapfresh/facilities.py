@@ -1,14 +1,8 @@
 """Build one California facility layer from three confirmed service snapshots."""
-import base64
-from collections import Counter
+from collections import defaultdict
 import datetime as dt
-import gzip
-import json
-import os
-from pathlib import Path
-import re
 
-from version import digest, physical_stage
+from changes import features, merge, unpack
 
 SERVICES = {
     'calgem-tanks': ('Tank', 'Tank', 'FacilityTankKey'),
@@ -17,13 +11,6 @@ SERVICES = {
 }
 COLUMNS = ('Kind OBJECTID FacilityKey FacilityID FacilityName FacilityStatus OperatorName OperatorCode '
            'LeaseName FieldName District FluidType Volume Capacity InstallDate RemoveDate').split()
-
-
-def unpack(path):
-    match = re.fullmatch(rb'CAdata\("facilities","([A-Za-z0-9+/=]+)"\);\s*', path.read_bytes())
-    if not match:
-        raise ValueError('Unrecognized installed facility format')
-    return json.loads(gzip.decompress(base64.b64decode(match[1], validate=True)))
 
 
 def convert(row, definition):
@@ -54,57 +41,78 @@ def identity(row):
     return row['Kind'], row['FacilityKey'], row['FacilityID']
 
 
-def reconcile(original, proposed):
-    # ArcGIS OBJECTID is a row locator that can be reassigned on republish.
-    # The agency business key is sometimes repeated for multiple lease rows.
-    # In those groups require the entire multiset, including multiplicity,
-    # geometry and all displayed attributes, except for the row locators.
-    keys = Counter(map(identity, original))
-    if keys != Counter(map(identity, proposed)):
-        raise ValueError('Facility identity or multiplicity changed')
-    def repeated(rows):
-        return Counter(tuple(row[f] for f in [*COLUMNS, 'name', 'x', 'y'] if f != 'OBJECTID')
-                       for row in rows if keys[identity(row)] > 1)
-    if repeated(original) != repeated(proposed):
-        raise ValueError('Ambiguous facility association changed')
+def reconcile(original, proposed, log):
+    """Match repeated associations without using a reassignable service locator."""
+    groups, fresh = defaultdict(list), defaultdict(list)
+    for row in original:
+        groups[identity(row)].append(row)
+    for row in proposed:
+        fresh[identity(row)].append(row)
+    result = {r['id']: r for r in original}
+    if len(result) != len(original):
+        raise ValueError('Duplicate installed facility display ID')
+    for business in sorted(groups.keys() | fresh.keys()):
+        old, new = groups[business][:], fresh[business][:]
+        pairs = []
+        # First cancel exact matches, including repeated identical lease rows.
+        def same(a, b):
+            return all(a[k] == b[k] for k in (*COLUMNS, 'x', 'y') if k != 'OBJECTID')
+        for row in new[:]:
+            candidate = next((r for r in old if same(r, row)), None)
+            if candidate:
+                old.remove(candidate)
+                new.remove(row)
+                pairs.append((candidate, row))
+        if old and new:
+            if len(groups[business]) == len(fresh[business]) == 1:
+                pairs.append((old.pop(), new.pop()))
+            else:
+                for row in new[:]:
+                    matches = [r for r in old if r['LeaseName'] == row['LeaseName']]
+                    if len(matches) == 1:
+                        pairs.append((matches[0], row))
+                        old.remove(matches[0])
+                        new.remove(row)
+                if {r['LeaseName'] for r in old} & {r['LeaseName'] for r in new}:
+                    raise ValueError('Ambiguous repeated facility correction')
+        key = '|'.join(business)
+        log['absent'].extend(key + '|' + r['id'] for r in old)
+        for prev, row in pairs:
+            # Keep stable map IDs and URLs keyed separately. A retained row can
+            # have the same historical OBJECTID as an unrelated current row.
+            row['id'] = prev['id']
+            if not row['FacilityName'] and prev['FacilityName']:
+                row['name'] = prev['name']
+            merged = merge(key + '|' + row['id'], prev, row, log)
+            merged['name'] = merged['FacilityName'] or merged['FacilityID']
+            result[row['id']] = merged
+        for row in new:
+            name = row['id']
+            n = 1
+            while row['id'] in result:
+                row['id'] = name + '-' + str(n)
+                n += 1
+            result[row['id']] = merge(key + '|' + row['id'], None, row, log)
+    return list(result.values())
 
 
-def verify(observations, sources, view, stage):
-    stage = physical_stage(stage)
-    original = unpack(view / 'data/facilities.js')
-    old = {r['id'] for r in original}
-    if len(old) != len(original):
-        raise ValueError('Duplicate installed facility key')
-    rows, counts, seen = [], {}, set()
+def verify(observations, sources, batch):
+    original = unpack(batch.view / 'data/facilities.js', 'facilities')
+    rows = []
     for key, definition in SERVICES.items():
-        obs, source = observations[key], sources[key]
-        path = Path(obs['path'])
-        if path.resolve(strict=True) != path or not path.is_relative_to(stage) or digest(path) != obs['sha256']:
-            raise ValueError('Untrusted staged data')
-        if (obs['fullReads'] != 2 or obs['count'] != source['count']
-                or obs['idsSha256'] != source['idsSha256']):
-            raise ValueError('Facility membership changed. Full rebuild required.')
-        before = len(rows)
-        with path.open('rb') as stream:
-            for line in stream:
-                row = convert(json.loads(line), definition)
-                id = row['id']
-                if id in seen or id not in old:
-                    raise ValueError('Duplicate or unmatched facility ID')
-                seen.add(id)
-                rows.append(row)
-        counts[definition[0]] = len(rows) - before
-        if counts[definition[0]] != source['count']:
-            raise ValueError('Facility count mismatch')
-    reconcile(original, rows)
-    if seen != old or rows == original:
-        raise ValueError('No complete, changed map projection to install. Review upstream differences.')
-    payload = json.dumps(rows, separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode()
-    output = stage / 'facilities.js'
-    with output.open('xb') as wrapper:
-        wrapper.write(b'CAdata("facilities","' + base64.b64encode(gzip.compress(payload, mtime=0)) + b'");\n')
-        wrapper.flush()
-        os.fsync(wrapper.fileno())
-    if unpack(output) != rows:
-        raise ValueError('Facility output failed full readback')
-    return output, counts
+        obs = observations[key]
+        before = [r for r in original if r['Kind'] == definition[0]]
+        if obs.get('noDelta'):
+            rows.extend(before)
+            continue
+        current = [convert(f, definition) for f in features(obs, batch.stage)]
+        log = batch.log(sources[key], obs)
+        rows.extend(reconcile(before, current, log))
+        if obs.get('limited'):
+            log['scope'] = obs['scope']
+            log['absent'] = [k for k in log['absent'] if k.split('|')[1] in set(obs['selection'])]
+    if len({r['id'] for r in rows}) != len(rows) or len(rows) < len(original):
+        raise ValueError('Duplicate display ID or loss of installed associations')
+    if rows != original:
+        batch.layer('facilities', rows)
+    batch.rebuilt['facilities'] = len(rows)

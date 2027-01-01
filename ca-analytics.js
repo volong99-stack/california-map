@@ -15,7 +15,7 @@ const CAAnalysisData=(()=>{
   if(files.has(k))return files.get(k);
   const name="analysis/"+k;
   const job=(async()=>{
-    const s=document.createElement("script");s.src=name+".js";
+    const s=document.createElement("script");s.src=caLayerRoutes[name+".js"]||name+".js";
     try{
      await new Promise((resolve,reject)=>{s.onload=resolve;s.onerror=()=>reject(Error("Missing local file "+name));document.head.append(s);});
      const data=await payloads[name];
@@ -151,7 +151,7 @@ const CAAnalysisData=(()=>{
   const sourceHistory={rows,legacyRows:[],poolChoices:[...historyPools],counts:{reporting},scopeNote:"WellSTAR · reported positive volumes from January 2020 through August 2026. Partial months are kept separately. Missing, estimated and multiple-source bins cannot establish a continuous rate."};
   return {request,sourceHistory,poolChoices:[...fitPools],unit,rateUnit:unit+"/day",cutoff:"2026-08",files:c.sources,counts,monthly,members,excluded,exclusions,reason:m.reason,fit,scenarioBasis:{eligible:false,reason:"CHECK · This analysis uses WellSTAR from 2020. Earlier DOC rows are separate. Lifetime production is unverified."}};
  }
- function belongs(kind,key,w){return kind==="county"?w.county===key:w.directional==="N"&&(kind==="sections"?w.town+" "+w.section:w.town)===key;}
+ function belongs(kind,key,w){return kind==="county"?w.county===key:w.directional==="N"&&!/horizontal/i.test(w.type)&&(kind==="sections"?w.town+" "+w.section:w.town)===key;}
  return {get,visible,visibleIds,caseIds,rankData,load,area,belongs};
 })();
 window.LeaEddyDcaHistory={load:CAAnalysisData.load};
@@ -2492,6 +2492,17 @@ function mount({after,loadScript,wellsIn,summary,operatorOf}){
  if(opFilter)document.body.dataset.autofitOperator=opFilter;
  const loadData=()=>loading??=(async()=>{
   const calc=await CAAnalysisData.get("fits");
+  for(const [api,sourceRows] of Object.entries(calc.recompute||{})){
+   const fit=window.caFitWell({api,sourceRows,cutoff:calc.meta.anchor}),o=fit.oil,g=fit.gas;
+   calc.wells[api]=[o.cum,g.cum,o.mask,g.mask,o.supported?o.q:null,o.supported?o.b:null,g.supported?g.q:null,g.supported?g.b:null];
+   if(o.supported||g.supported){
+    const e=calc.ext[api]={};
+    for(const [f,p] of [[o,'o'],[g,'g']])if(f.supported){
+     e['b'+p]=f.bf;
+     e['w'+p]=Array.from({length:36},(_,i)=>fit.series.get(fit.anchorKey-35+i)?.[f.phase]??-1);
+    }
+   }
+  }
   data=calc;ext={wells:calc.ext};params=null;
   return data;
  })().catch(e=>{loading=null;throw e;});

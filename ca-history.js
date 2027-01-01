@@ -55,7 +55,7 @@
     const item={};
     item.promise=new Promise((resolve,reject)=>{item.resolve=resolve;item.reject=reject;});
     pending.set(key,item);
-    tag.src='archive/'+key+'.js';
+    tag.src=caLayerRoutes['archive/'+key+'.js']||'archive/'+key+'.js';
     tag.onload=tag.onerror=()=>{
       tag.remove();
       if(pending.get(key)===item){

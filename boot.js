@@ -98,19 +98,10 @@ async function boot(){
  if(pref.base){[baseStreet,baseSat,nmNoBasemap,ownBase].forEach(layer=>map.removeLayer(layer));({ownership:ownBase,sat:baseSat,none:nmNoBasemap,street:baseStreet})[pref.base]?.addTo(map)}
  map.invalidateSize({pan:false});if(pref.camera)map.setView(pref.camera.slice(0,2),pref.camera[2]);
  else map.fitBounds([[32.4,-124.55],[42.08,-114.1]],{padding:[18,18]});
- // These option counts come from data/jurisdiction.js. Its per-API detail is only needed with wells.
- choice('juris',{
-  "Federal": 5353,
-  "Federal minerals · surface unresolved": 2441,
-  "Federal surface · minerals unresolved": 6834,
-  "Local surface": 107,
-  "Local surface · minerals unresolved": 9,
-  "Private / unknown": 20,
-  "State surface": 459,
-  "State surface · minerals unresolved": 93,
-  "Tribal / BIA": 18,
-  "Unresolved": 227355
-},'All jurisdictions');
+ choice('juris',M.jurisdiction,'All jurisdictions');
+ $('dataFreshnessLine').firstChild.textContent='WellSTAR snapshot · '+M.asOf;
+ $('dataFreshnessLine').childNodes[2].textContent=fmt(M.rows)+' wells · '+fmt(M.fields)+' fields · Aug 2026 screen';
+ $('asOfSpud').textContent=M.asOf;
  // Start independent files together. A saved county also needs wells for its status counts.
  const initial=new Set(['areas','county','township',...layers()]);
  if(isOn('labels'))initial.add(grid());

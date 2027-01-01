@@ -20,10 +20,18 @@ PRIMARY = HOME.parent
 TAG = '<script type="application/json" id="ca-version">'
 SNAPSHOT = '<script type="application/json" id="ca-snapshot">'
 END = '</script>'
-# Independent facility and MLRS display layers only. Their adapters verify
-# identity, coordinates and all inputs before returning the staged files.
-ALLOWED = {'data/facilities.js', 'data/claims.js', 'data/row.js', 'data/materials.js',
-           'data/nonenergy.js', 'data/acquisitions.js', 'data/lua.js', 'data/plans.js', 'data/notices.js'}
+# Only generated data objects. No agency-supplied paths or executable programs.
+EAGER = {'data/meta.js', 'sublayers/inventory.js', 'grid-pools.js',
+         'data/grid-boundaries.js', 'data/idle-roles.js'}
+ALLOWED = EAGER | {'data/permits.js', 'data/field.js', 'data/facilities.js',
+                   'data/areas.js', 'data/jurisdiction.js', 'data/revisions.js',
+                   'counts-by-county.csv', 'monthly-by-county.csv'}
+
+
+def allowed(path):
+    return path in ALLOWED or bool(re.fullmatch(
+        r'(?:data/well\d+|(?:areas|history|archive)/\d{3}|archive/index|'
+        r'analysis/(?:months-\d+|catalog|startup|fits)|data/rosters-\d{4})\.js', path))
 
 
 def now():
@@ -112,11 +120,11 @@ class View:
         self.body = self.index.read_bytes().decode('utf-8')
         self.meta = manifest(self.body)
         self.baseline = json.loads(public_file('mapfresh/installed.json').read_bytes())
-        if set(self.meta['routes']) - ALLOWED or set(self.meta.get('hashes', {})) != set(self.meta['routes']):
+        if not all(map(allowed, self.meta['routes'])) or set(self.meta.get('hashes', {})) != set(self.meta['routes']):
             raise ValueError('Unrecognized or unverified version route')
         for rel, route in self.meta['routes'].items():
             key = self.meta['hashes'][rel]
-            if not re.fullmatch(r'mapfresh/versions/[0-9a-f]{24}/[0-9a-f]{64}\.js', route) or not route.endswith('/'+key+'.js'):
+            if not re.fullmatch(r'mapfresh/versions/[0-9a-f]{24}/[0-9a-f]{64}\.(?:js|csv)', route) or not route.endswith('/'+key+Path(rel).suffix):
                 raise ValueError('Version route does not match its digest')
 
     def __truediv__(self, rel):
@@ -131,7 +139,7 @@ class View:
             if path != path.resolve(strict=True) or digest(path) != check:
                 raise ValueError('Installed layer changed outside its manifest: ' + rel)
 
-    def prepare(self, outputs, pins, stage):
+    def prepare(self, outputs, pins, stage, edition):
         """Write immutable verified objects. No reader can see a new route yet."""
         physical_stage(stage)
         self.check()
@@ -139,7 +147,6 @@ class View:
             return self.meta
         meta = json.loads(encode(self.meta))
         meta.setdefault('hashes', {})
-        edition = secrets.token_hex(12) if outputs else self.meta['id']
         if outputs:
             dest = real_dir(self.root / 'mapfresh') / 'versions'
             dest.mkdir(exist_ok=True)
@@ -147,7 +154,7 @@ class View:
             dest = dest / edition
             dest.mkdir()
             for rel, file in outputs.items():
-                if rel not in ALLOWED:
+                if not allowed(rel):
                     raise ValueError('No pinned map loader for ' + rel)
                 file = Path(file)
                 if not file.resolve(strict=True).is_relative_to(stage) or file.resolve() != file:
@@ -158,10 +165,11 @@ class View:
                 # These are FINAL immutable objects. No unverified staging on mirrors.
                 item = dest / (key + Path(rel).suffix)
                 data = file.read_bytes()
-                with item.open('xb') as fp:
-                    fp.write(data)
-                    fp.flush()
-                    os.fsync(fp.fileno())
+                if not item.exists():
+                    with item.open('xb') as fp:
+                        fp.write(data)
+                        fp.flush()
+                        os.fsync(fp.fileno())
                 if digest(item) != key:
                     raise ValueError('Final object readback failed')
                 meta['routes'][rel] = item.relative_to(self.root).as_posix()
@@ -172,28 +180,44 @@ class View:
             raise ValueError('Concurrent map change, retry required')
         return meta
 
-    def commit(self, outputs, pins, stage):
-        meta = self.prepare(outputs, pins, stage)
-        content = bind(self.body, self.meta, meta)
-        if manifest(content) != meta:
-            raise ValueError('Version manifest readback failed')
-        atomic(self.index, content.encode('utf-8'))
-        return meta['id']
-
-    def publish(self, state):
-        """The web release stays pinned. Only the new status pointer selects objects."""
-        if self.meta['routes'] or self.meta['pins'] or 'mapfresh/local.js' in self.body:
-            raise ValueError('Publish only from an unmodified release without local settings')
-        if (not state['complete'] or self.body.count(SNAPSHOT) != 1
-                or digest(public_file('mapfresh/installed.json')) != self.meta['installedSha256']):
-            raise ValueError('Incomplete or mismatched release')
-        self.check()
-        if self.index.read_bytes() != self.body.encode('utf-8'):
-            raise ValueError('Concurrent map change, retry required')
-        text = encode(state)
-        # A downloaded file:// copy can read this dated receipt without fetch or
-        # executing a script. It cannot activate hosted objects from this copy.
-        before, rest = self.body.split(SNAPSHOT)
-        page = before + SNAPSHOT + text + END + rest.split(END, 1)[1]
-        atomic(self.index, page.encode('utf-8'))
-        atomic(public_file('mapfresh/status.json'), text.encode('utf-8'))
+    def commit(self, outputs, pins, stage, receipt, hosted=False):
+        """Switch the entire data graph. The index is the only visibility boundary."""
+        edition = secrets.token_hex(12) if outputs else self.meta['id']
+        folder = self.root / 'mapfresh' / 'versions' / edition
+        if outputs and folder.exists():
+            raise ValueError('Edition collision')
+        previous = public_file('mapfresh/status.json').read_bytes() if hosted else None
+        wrote_status = False
+        try:
+            meta = self.prepare(outputs, pins, stage, edition)
+            receipt.update(active=edition, complete=True, completed=now(), edition=meta)
+            if not outputs:
+                return
+            content = bind(self.body, self.meta, meta)
+            for rel in sorted(EAGER & outputs.keys()):
+                src = self.meta['routes'].get(rel, rel)
+                tag = '<script src="' + src + '"></script>'
+                if content.count(tag) != 1:
+                    raise ValueError('Missing eager dependency ' + rel)
+                content = content.replace(tag, '<script src="' + meta['routes'][rel] + '"></script>')
+            if content.count(SNAPSHOT) != 1 or manifest(content) != meta:
+                raise ValueError('Version manifest readback failed')
+            saved = encode(dict(receipt, schema=2))
+            before, rest = content.split(SNAPSHOT)
+            content = before + SNAPSHOT + saved + END + rest.split(END, 1)[1]
+            if self.index.read_bytes() != self.body.encode('utf8'):
+                raise ValueError('Concurrent edition change')
+            if hosted:
+                atomic(public_file('mapfresh/status.json'), saved.encode())
+                wrote_status = True
+            atomic(self.index, content.encode('utf8'))
+        except BaseException:
+            if wrote_status:
+                atomic(public_file('mapfresh/status.json'), previous)
+            # Only this attempt's newly created, non-visible objects.
+            if outputs and folder.exists() and real_dir(folder) == folder:
+                for path in folder.iterdir():
+                    if re.fullmatch(r'[0-9a-f]{64}\.(?:js|csv)', path.name):
+                        path.unlink()
+                folder.rmdir()
+            raise

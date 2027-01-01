@@ -1,42 +1,8 @@
 const $ = id => document.getElementById(id);
 // Each tab resolves lazy layers through its own immutable, verified edition.
 const caLayerRoutes = Object.freeze(JSON.parse($("ca-version").textContent).routes);
-// boot.js may request a saved overlay before the deferred checker runs.
-// Only these overlays share a barrier. One resolution pins the entire tab.
-const caPublished = (() => {
-  const facilities = ["calgem-tanks", "calgem-pits", "calgem-settings"];
-  const sources = {facilities};
-  for (const name of ["claims","row","materials","nonenergy","acquisitions","lua","plans","notices"])
-    sources[name] = ["mlrs-" + name];
-  const layers = new Map(Object.keys(sources).map(k => ["data/" + k + ".js", k]));
-  let finish, settled = false;
-  const ready = new Promise(resolve => { finish = resolve; });
-  function select(rows = new Map()) {
-    if (settled) return false;
-    settled = true;
-    finish(rows);
-    return true;
-  }
-  if (location.protocol !== "file:") {
-    // Fail closed even when a deferred script is missing or never starts.
-    const timer = setTimeout(() => select(), 47000);
-    ready.then(() => clearTimeout(timer));
-  }
-  return {sources, layers, ready, select};
-})();
+// The runner commits eager scripts, lazy routes and the receipt in one index.
 function loadScript(src){
-  if (location.protocol !== "file:" && caPublished.layers.has(src)) {
-    return caPublished.ready.then(rows => {
-      const name = caPublished.layers.get(src);
-      if (!rows.has(name)) return loadInstalledScript(src);
-      // Use the exact verified data. Never execute or refetch a proposed script.
-      payloads[name] = Promise.resolve(rows.get(name));
-      rows.delete(name);
-    });
-  }
-  return loadInstalledScript(src);
-}
-function loadInstalledScript(src){
   return new Promise((res, rej)=>{
     const s=document.createElement("script"); s.src=caLayerRoutes[src] || src;
     s.onload=res; s.onerror=rej; document.body.appendChild(s); });

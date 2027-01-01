@@ -53,7 +53,7 @@ function allowedCase(r){
  const kind=r.kind==='CA'?'Communitization agreements':r.kind==='Unit'?'Unit agreements':'Other agreements';
  return sw.choice('agkind',kind);
 }
-const wellStatus=r=>r.status==='Canceled'?'Cancelled':r.status||'Local',wellDir=r=>r.directional==='Y'?'D':r.directional||'— not recorded —';
+const wellStatus=r=>r.status==='Canceled'?'Cancelled':r.status||'Local',wellDir=r=>/horizontal/i.test(r.type)?'H':r.directional==='Y'?'D':r.directional||'— not recorded —';
 const allowWell=r=>sw.allows(wellStatus(r),r.type,wellDir(r));
 // Count the complete verified inventory, before filters or viewport clipping.
 function recountWellSTAR(){
@@ -205,7 +205,7 @@ async function obtain(k){
     const next=part+1<M.parts?data('well'+(part+1)):null;
     for(let i=0;i<batch.length;i++){
      const r=decodeWell(batch[i]),j=jurisdiction[r.id];
-     r.layer='well';r.surface=j?.[0]||r.surface;r.jurisdiction=j?.[1]||'CHECK · minerals unresolved';
+     r.layer='well';r.surface=j?.[0]||r.surface;r.jurisdiction=j?.[1]||'Unresolved';
      r.idle=meetsIdleGate(r)&&!excludedFromIdle(r);
      if(idleRole(r))r.injectionRoleAug2026=idleRole(r);
      r.producerIdle=r.idle&&['Oil & Gas','Gas','Dry Gas','Liquefied Gas'].includes(r.type);
@@ -294,7 +294,7 @@ function filters(){
  const juris=$('juris').value,q=$('q').value.trim().toLowerCase(),only=$('nmPickedOnly').checked,match=$('nmMatchWells').checked;
  const [county,st,type,formation,band,spud,start,end,town,sec]=['fCounty','fStatus','fType','formation','fIdleBand','fSpud','fWellFrom','fWellTo','fTwp','fSec'].map(id=>$(id).value);
  const producerOnly=$('fProducerOnly').checked;
- const dateField=$('fWellDate').value==='apd'?'permit':'spud',idle=$('fIdle').checked,cut=spud?new Date(Date.UTC(2026,11,31)-Number(spud)*86400000).toISOString().slice(0,10):'';
+ const dateField=$('fWellDate').value==='apd'?'permit':'spud',idle=$('fIdle').checked,cut=spud?new Date(Date.parse(M.asOf+'T00:00:00Z')-Number(spud)*86400000).toISOString().slice(0,10):'';
  $('fIdleBand').disabled=!idle;$('clearWellDates').disabled=!start&&!end;
  $('wellDateCount').textContent=(start||end)?'Inclusive dates. Undated records are excluded.':'All dates. Set either or both bounds, inclusive.';
  filtered=[];searched=[];eligible=[];syncManual();let undated=0;
@@ -305,7 +305,7 @@ function filters(){
  }
 
  if(isOn('well'))for(const r of db.well||[]){
-  if(!allowWell(r)||juris&&juris!==r.jurisdiction||county&&r.county!==county||st&&r.status!==st||type&&r.type!==type||town&&town!==r.town||sec&&sec!==r.section||cut&&(!r.spud||r.spud<cut||r.spud>'2026-12-31')||formation&&!r.points?.some(p=>p[4]===formation))continue;
+  if(!allowWell(r)||juris&&juris!==r.jurisdiction||county&&r.county!==county||st&&r.status!==st||type&&r.type!==type||town&&town!==r.town||sec&&sec!==r.section||cut&&(!r.spud||r.spud<cut||r.spud>M.asOf)||formation&&!r.points?.some(p=>p[4]===formation))continue;
   if(producerOnly&&!r.producerIdle)continue;
   if(idle&&(!r.idle||band==='4-6'&&r.zeroMonths>6||band==='7-12'&&(r.zeroMonths<7||r.zeroMonths>12)||band==='13-36'&&(r.zeroMonths<13||r.zeroMonths>36)||band==='>36'&&r.zeroMonths<37))continue;
   if((start||end)&&!r[dateField])undated++;

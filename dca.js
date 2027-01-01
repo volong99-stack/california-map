@@ -337,5 +337,6 @@ function renderDCA(container,series,title,isArea=false){
  draw();
  return fit;
 }
+root.caFitWell=fitWell;
 root.renderDCA=renderDCA;
 })(window);
