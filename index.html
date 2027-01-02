@@ -157,14 +157,15 @@ try {
     <select id="fStatus"><option value="">Any status</option></select>
     <label class="muted" for="fType">Well type</label><select id="fType"></select>
     <label class="muted" for="juris">Jurisdiction</label><select id="juris"></select>
-    <label class="row"><input type="checkbox" id="fIdle"> Idle wells — more than 3 confirmed zero months through August 2026</label>
-    <div class="muted">Injection and disposal wells, including cyclic steam and confirmed current dual reporters, are excluded. Oil and gas alone cannot establish inactivity. Review injection volumes separately.</div>
+    <label class="row"><input type="checkbox" id="fIdle"> Idle wells through August 2026</label>
+    <div class="muted">Dedicated injectors and disposal wells enter as <strong>CRITICAL</strong> after 24 months without injection. Other wells keep the four-month confirmed zero screen and existing mixed-use exclusions. <a href="sources.html#idle" target="_blank" rel="noopener">Idle rules</a></div>
     <button id="showIdleExcluded" type="button" class="nm-pick" disabled>View excluded wells</button>
     <label class="row"><input id="fProducerOnly" type="checkbox"> Producer-only idle calculation</label>
     <div class="muted">Source Idle status is separate. Producer-only covers Oil &amp; Gas, Gas, Dry Gas and Liquefied Gas. Mixed, unknown and unsupported histories need CHECK.</div>
-    <label class="muted">Idle duration (consecutive months with no oil or gas, WellSTAR)</label>
+    <label class="muted" for="fIdleBand">Idle duration or class</label>
     <select id="fIdleBand">
-      <option value="">All idle (&gt; 3 months)</option>
+      <option value="">All idle wells</option>
+      <option value="critical">CRITICAL · injection / disposal</option>
       <option value="4-6">4–6 months</option>
       <option value="7-12">7–12 months</option>
       <option value="13-36">13–36 months</option>
@@ -242,6 +243,7 @@ try {
 <script src="vendor/chart.umd.min.js"></script>
 <script src="data/meta.js"></script>
 <script src="data/idle-roles.js"></script>
+<script src="data/injection-activity.js"></script>
 <script src="grid-pools.js"></script>
 <script src="pane-drag.js"></script>
 <script src="shared-map-state.js"></script>

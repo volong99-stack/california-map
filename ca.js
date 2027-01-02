@@ -218,12 +218,46 @@ function decodeWell(a){
  for(let j=0;j<a.length;j++)r[M.columns[j]]=a[j];
  return r;
 }
-// Keep the source streak and WellSTAR status intact. Use the same injection
-// and disposal class as the map legend, including cyclic steam.
-function meetsIdleGate(r){return r.zeroMonths>3&&(r.status==='Active'||r.status==='Idle')}
+// Source status, the original zero streak and the black-ring legend are independent.
+const idleStatus=r=>r.status==='Active'||r.status==='Idle';
+function meetsIdleGate(r){return r.zeroMonths>3&&idleStatus(r)}
 // The exception index is scoped to the reviewed historical injectors at this cutoff.
 function idleRole(r){return !r.local && CAIdleRoles[r.id]}
-function excludedFromIdle(r){return !r.local&&meetsIdleGate(r)&&(injector(r)||!!idleRole(r))}
+function excludedFromIdle(r){return !r.local&&!r.idleClass&&meetsIdleGate(r)&&(injector(r)||!!idleRole(r))}
+const injectionTypes=new Set(['Water Disposal','Gas Disposal','Injection','Air Injection','Pressure Maintenance','Steamflood','Waterflood']);
+const idleCutoff=202608;
+const monthNumber=ym=>Math.floor(ym/100)*12+ym%100;
+const idleMonths=r=>r.idleMonths??r.zeroMonths;
+function injectionScreen(r){
+ if(r.local||!idleStatus(r)||!injectionTypes.has(r.type))return null;
+ const extra=CAInjectionActivity[r.id], last=extra?.last??r.lastInj;
+ // Use the common screening month. Later positive rows veto inactivity.
+ const months=last?Math.max(0,monthNumber(idleCutoff)-monthNumber(last)):extra?.minimum;
+ const mixed=!!extra?.mixed||!!(r.lastProd&&monthNumber(r.lastProd)>monthNumber(idleCutoff)-4);
+ const estimated=extra?.last?extra.estimated:last&&last!==r.lastReportedInj;
+ const evidence=last?(estimated?'Estimated':'Reported')+(extra?.daysOnly?' · days only':' · volume'):'Reported zeros only';
+ return {last,months,mixed,evidence};
+}
+function setIdle(r){
+ r.idle=meetsIdleGate(r)&&!excludedFromIdle(r);
+ const inj=injectionScreen(r);
+ if(!inj||inj.mixed||!(inj.months>=24))return;
+ r.idle=true;
+ r.idleClass='CRITICAL';
+ r.idleMonths=inj.months;
+ r.idleMonthsMinimum=!inj.last;
+ r.lastInjectionDate=inj.last?new Date(Date.UTC(Math.floor(inj.last/100),inj.last%100,0)).toISOString().slice(0,10):null;
+ r.injectionEvidence=inj.evidence;
+}
+function inIdleBand(r,band){
+ const months=idleMonths(r);
+ if(band==='critical')return r.idleClass==='CRITICAL';
+ if(band==='4-6')return months<=6;
+ if(band==='7-12')return months>=7&&months<=12;
+ if(band==='13-36')return months>=13&&months<=36;
+ if(band==='>36')return months>36;
+ return true;
+}
 async function obtain(k){
  if(db[k])return;
  if(fed.includes(k))k='federal';
@@ -240,7 +274,7 @@ async function obtain(k){
     for(let i=0;i<batch.length;i++){
      const r=decodeWell(batch[i]),j=jurisdiction[r.id];
      r.layer='well';r.surface=j?.[0]||r.surface;r.jurisdiction=j?.[1]||'Unresolved';
-     r.idle=meetsIdleGate(r)&&!excludedFromIdle(r);
+     setIdle(r);
      if(idleRole(r))r.injectionRoleAug2026=idleRole(r);
      r.producerIdle=r.idle&&['Oil & Gas','Gas','Dry Gas','Liquefied Gas'].includes(r.type);
      r.geometrySource='WellSTAR surface only · CHECK · no surveyed, actual or proposed endpoint supplied';
@@ -342,7 +376,7 @@ function filters(){
  if(isOn('well'))for(const r of db.well||[]){
   if(!allowWell(r)||juris&&juris!==r.jurisdiction||county&&r.county!==county||st&&r.status!==st||type&&r.type!==type||town&&town!==r.town||sec&&sec!==r.section||cut&&(!r.spud||r.spud<cut||r.spud>M.asOf)||formation&&!r.points?.some(p=>p[4]===formation))continue;
   if(producerOnly&&!r.producerIdle)continue;
-  if(idle&&(!r.idle||band==='4-6'&&r.zeroMonths>6||band==='7-12'&&(r.zeroMonths<7||r.zeroMonths>12)||band==='13-36'&&(r.zeroMonths<13||r.zeroMonths>36)||band==='>36'&&r.zeroMonths<37))continue;
+  if(idle&&(!r.idle||!inIdleBand(r,band)))continue;
   if((start||end)&&!r[dateField])undated++;
   if((start||end)&&(!r[dateField]||start&&r[dateField]<start||end&&r[dateField]>end))continue;
   eligible.push(r);

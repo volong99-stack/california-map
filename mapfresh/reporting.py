@@ -7,6 +7,7 @@ import re
 import zlib
 
 from changes import unpack
+import injection
 from version import encode
 
 CUTOFF = 202608
@@ -151,6 +152,7 @@ def rebuild(batch, wells, meta, edits, observations, sources, changed):
     if monthly_changes or any(w is None or w[6] != wells[k][6] for k, w in edits.items()):
         import monthly_import
         updated = monthly_import.refresh(batch, ix, wells, edits, observations, sources, monthly_changes)
+    injection.refresh(batch, ix, wells, edits, CUTOFF)
     meta['absent'] = sorted({r[0][2:10] for r in ix['apis'] if r[3]+r[4] and r[0][2:10] not in wells})
     affected = set()
     for key, prior in edits.items():

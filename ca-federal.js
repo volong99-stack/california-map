@@ -771,15 +771,16 @@ window.NMLeasePick={mount};
 
   function filterIdleRank(rows, bucket) {
     if (!bucket || bucket === "all") return rows.slice();
+    if (bucket === "critical") return rows.filter(r=>r.idleClass==="CRITICAL");
     return rows.filter(function (r) { return r.bucket === bucket; });
   }
 
   function idleRankCsv(rows) {
-    var lines = ["rank,api,well_kind,jurisdiction,surface_jurisdiction,mineral_jurisdiction,well_name,operator,status,county,last_producing_month,months_idle,days_idle"];
+    var lines = ["rank,api,well_kind,jurisdiction,surface_jurisdiction,mineral_jurisdiction,well_name,operator,status,county,last_producing_month,months_idle,days_idle,idle_class,last_injection_date,months_are_minimum,injection_evidence"];
     rows.forEach(function (r) {
       lines.push([
         r.rank, r.api, r.kind, r.jurisdiction, r.surface, r.mineral, r.name, r.operator, r.status, r.county, r.last, r.months,
-        r.days == null ? "" : r.days
+        r.days == null ? "" : r.days, r.idleClass, r.lastInjection, r.minimum, r.evidence
       ].map(csvEscape).join(","));
     });
     return lines.join("\n");
@@ -827,6 +828,7 @@ window.NMLeasePick={mount};
   var IDLE_PAGE = 500;
   var IDLE_CHIPS = [
     ["all", "All"],
+    ["critical", "CRITICAL"],
     ["active", "Active"],
     ["ta", "Temporary Abandonment"],
     ["ta-expired", "TA expired"],
@@ -835,8 +837,8 @@ window.NMLeasePick={mount};
   ];
 
   function idleCounts(rows) {
-    var c = { all: rows.length, active: 0, idle: 0, ta: 0, "ta-expired": 0, plugged: 0, other: 0 };
-    rows.forEach(function (r) { c[r.bucket] = (c[r.bucket] || 0) + 1; });
+    var c = { all: rows.length, critical: 0, active: 0, idle: 0, ta: 0, "ta-expired": 0, plugged: 0, other: 0 };
+    rows.forEach(function (r) { c[r.bucket] = (c[r.bucket] || 0) + 1; if(r.idleClass==="CRITICAL")c.critical++; });
     return c;
   }
 
@@ -854,13 +856,14 @@ window.NMLeasePick={mount};
     state.current = { kind: "idleRank", bucket: bucket, rows: filtered, shown: shown, all: all };
     panel.querySelector("#nocap-csv").disabled = filtered.length === 0;
     var counts = idleCounts(all);
-    var longest = all.length ? all[0] : null;
+    var longest = filtered[0];
     panel.querySelector("#nocap-status").textContent =
       filtered.length.toLocaleString("en-US") + " idle wells" +
-      (bucket === "all" ? "" : " in this status filter") +
+      (bucket === "all" ? "" : bucket === "critical" ? " in the CRITICAL class" : " in this status filter") +
       " of " + all.length.toLocaleString("en-US") +
       ", ranked longest idle first" +
-      (longest && longest.days != null ? ". Most idle: " + longest.days.toLocaleString("en-US") + " days, last produced " + longest.last + "." : ".");
+      (longest?.idleClass ? ". Longest " + (longest.minimum ? "≥ " : "") + longest.months + " months without injection." :
+       longest && longest.days != null ? ". Most idle: " + longest.days.toLocaleString("en-US") + " days, last produced " + longest.last + "." : ".");
 
     chips.textContent = "";
     IDLE_CHIPS.forEach(function (pair) {
@@ -877,11 +880,11 @@ window.NMLeasePick={mount};
     var review = el("button", {type:"button", class:"nocap-chip"}, idleExclusionLabel());
     review.onclick = showIdleExclusions;
     chips.appendChild(review);
-    list.appendChild(el("div", {class:"nocap-idle-note"}, "Injection and disposal wells, including cyclic steam, are excluded because oil and gas alone cannot establish inactivity. WellSTAR Active or Idle. More than three consecutive confirmed zero months through August 2026. Missing and estimated months break the streak. Federal requires evidence for surface and minerals. CHECK · no California TA or TA-expiry field. Plugged and other statuses are outside this cohort. Days count from the last reported producing month through today, where known."));
+    list.appendChild(el("div", {class:"nocap-idle-note"}, "WellSTAR Active or Idle. CRITICAL means at least 24 months without injection for dedicated injection or disposal wells through August 2026. ≥ marks a minimum from reported zeros when the last date is unknown. Other wells keep the four-month confirmed zero screen and mixed-use exclusions. Injection days end at the cutoff. Production days run through today. Federal requires surface and mineral evidence. CHECK · no California TA or TA-expiry field."));
     var table = el("table", { class: "nocap-idle-table" });
     var displayed=filtered, initial=shown, searchPage=IDLE_PAGE, activeQuery="";
-    var order=ncListOrder(filtered,function(r){return [r.api,"04"+r.api+"0000",r.kind,r.name,r.operator,r.jurisdiction,r.surface,r.mineral,r.county,r.status];},
-      ["rank","api","kind","jurisdiction","surface","mineral","name","operator","status","county","last","days"],
+    var order=ncListOrder(filtered,function(r){return [r.api,"04"+r.api+"0000",r.kind,r.name,r.operator,r.jurisdiction,r.surface,r.mineral,r.county,r.status,r.idleClass];},
+      ["rank","api","idleClass","months","lastInjection","kind","jurisdiction","surface","mineral","name","operator","status","county","last","days","evidence"],
       function(matches){
         displayed=matches;
         var query=panel.querySelector("#nocap-search").value.trim();
@@ -894,7 +897,7 @@ window.NMLeasePick={mount};
         syncMore();
       });
     var hr = el("tr");
-    ["Rank", "API", "Well kind", "Class", "Surface jurisdiction", "Mineral jurisdiction", "Well name", "Operator", "Status", "County", "Last producing month", "Days idle"].forEach(function (h) {
+    ["Rank", "API", "Idle class", "Months idle", "Last injection", "Well kind", "Jurisdiction", "Surface jurisdiction", "Mineral jurisdiction", "Well name", "Operator", "Status", "County", "Last producing month", "Days idle", "Injection evidence"].forEach(function (h) {
       hr.appendChild(el("th", null, h));
     });
     order.headers(hr);
@@ -905,7 +908,7 @@ window.NMLeasePick={mount};
       for (var i = from; i < to; i++) {
         var row = displayed[i];
         var tr = el("tr", { class: "nocap-case" });
-        [row.rank, row.api, row.kind, row.jurisdiction, row.surface, row.mineral, row.name, row.operator, row.status, row.county, row.last, row.days == null ? "" : row.days].forEach(function (v) {
+        [row.rank, row.api, row.idleClass, (row.minimum?"≥ ":"")+row.months, row.minimum?"Unknown":row.lastInjection, row.kind, row.jurisdiction, row.surface, row.mineral, row.name, row.operator, row.status, row.county, row.last, row.days ?? "", row.evidence].forEach(function (v) {
           tr.appendChild(el("td", null, String(v)));
         });
         (function (picked) {
@@ -952,7 +955,7 @@ window.NMLeasePick={mount};
     var status=panel.querySelector("#nocap-status");
     status.textContent="CHECK · No official California operator-standing register in this pull. Groups use visible WellSTAR records. They do not establish compliance.";
     list.appendChild(el("div",{class:"nocap-meta",id:"nocap-standing-note"},
-      "Map estimate counts wells with at least 14 confirmed zero months. Share uses that statewide filtered total. Producing counts positive oil or gas reports since August 2026. Shut-in and the official count and difference need verification."));
+      "Map estimate counts ranked wells with at least 14 idle months, including CRITICAL injection and disposal wells. Share uses that statewide filtered total. Producing counts positive oil or gas reports since August 2026. Shut-in and the official count and difference need verification."));
     var groups=el("div",{class:"nocap-operator-groups"}),cache=new Map();
     list.appendChild(groups);
     function group(first,clean,displayed){
@@ -1065,9 +1068,12 @@ const footerText=()=>basis;
 const isoMonth=n=>n?String(n).replace(/^(\d{4})(\d{2})$/,"$1-$2"):"";
 function idleRow(w){
  const m=w.lastReportedProd,y=Math.floor(m/100),mo=m%100,now=new Date();
- const days=m?Math.floor((Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())-Date.UTC(y,mo,0))/86400000):null;
+ const cutoff=Date.UTC(Math.floor(idleCutoff/100),idleCutoff%100,0);
+ const days=w.idleClass?(w.lastInjectionDate?(cutoff-Date.parse(w.lastInjectionDate))/86400000:null):
+  m?Math.floor((Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())-Date.UTC(y,mo,0))/86400000):null;
  return {api:w.id,kind:w.type,jurisdiction:w.jurisdiction,surface:w.surface,mineral:w.jurisdiction==="Federal"||/federal minerals/i.test(w.jurisdiction)?"Federal · screen":"CHECK · unresolved",
- name:w.name,operator:w.operator,status:w.status,county:w.county,last:isoMonth(m),months:w.zeroMonths,days,bucket:w.status==="Idle"?"idle":"active",lat:w.y,lng:w.x};
+ idleClass:w.idleClass||"",lastInjection:w.lastInjectionDate||"",minimum:w.idleMonthsMinimum??"",evidence:w.injectionEvidence||"",
+ name:w.name,operator:w.operator,status:w.status,county:w.county,last:isoMonth(m),months:idleMonths(w),days,bucket:w.status==="Idle"?"idle":"active",lat:w.y,lng:w.x};
 }
 function idleRanking(){
  const a=filtered.filter(w=>!w.local&&w.idle).map(idleRow).sort((a,b)=>b.months-a.months||a.api.localeCompare(b.api));
@@ -1083,7 +1089,7 @@ function standingRows(){
   const id=w.code||w.operator||"";
   if(!records.has(id))records.set(id,{operator:w.operator||"CHECK · operator missing",ogrid:w.code,panelAgainst:0,wells:0,producing:0,ocdRows:[]});
   const o=records.get(id);o.wells++;o.ocdRows.push(w);
-  if(w.idle&&w.zeroMonths>=14){o.panelAgainst++;total++;}
+  if(w.idle&&idleMonths(w)>=14){o.panelAgainst++;total++;}
   if(w.lastReportedProd>=202608)o.producing++;
  }
  const ranked=[...records.values()].sort((a,b)=>b.panelAgainst-a.panelAgainst||a.operator.localeCompare(b.operator));
@@ -1098,7 +1104,8 @@ function exportCases(c){
  for(const r of c.rows){
   const f=r.feature;
   const base={serial:f.id,name:f.name,disp:f.disposition,acres:f.acres,prdcng:f.mlrsProduction,result:f.status,term_decided_by:f.termSource||"none",effective_date:f.effective,term_end:f.end,ta_only:"CHECK · no TA field",operator_inactive_well_review:"CHECK · no official standing",note:[f.reason,f.note].filter(Boolean).join(" "),owner_decision_pending:"CHECK · no decision log",case_bucket:f.bucket,legacy:f.legacy,formation:f.formation,via:f.via.join("|"),geometry:f.geometryBasis,listed:f.listed};
-  for(const w of r.idle.length?r.idle:[{}])rows.push({...base,idle_api:w.api||"",idle_well_kind:w.kind||"",idle_name:w.name||"",idle_status:w.status||"",last_producing_month:w.last||"",days_idle:w.days??""});
+  for(const w of r.idle.length?r.idle:[{}])rows.push({...base,idle_api:w.api||"",idle_well_kind:w.kind||"",idle_name:w.name||"",idle_status:w.status||"",last_producing_month:w.last||"",days_idle:w.days??"",
+   ...(w.idleClass?{idle_class:w.idleClass,last_injection_date:w.lastInjection,months_idle:w.months,months_are_minimum:w.minimum}:{})});
  }
  toCSV("no-capable-well-"+c.category+"-"+c.bucket,rows);
 }
@@ -1180,7 +1187,8 @@ function caseCard(row,i,category){
   t.append(h);
   for(const w of row.idle){
    const tr=el("tr"),a=el("td");addJump(a,apiMap.get(w.api));tr.append(a);
-   for(const v of [w.kind,w.name,w.status,w.last||"CHECK",w.days??"—"])tr.append(el("td",null,v));
+   const kind=w.idleClass?idleDescription(apiMap.get(w.api)):w.kind;
+   for(const v of [kind,w.name,w.status,w.last||"CHECK",w.days??"—"])tr.append(el("td",null,v));
    t.append(tr);
   }
   scroll.append(t);d.append(scroll);

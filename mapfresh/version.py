@@ -22,7 +22,7 @@ SNAPSHOT = '<script type="application/json" id="ca-snapshot">'
 END = '</script>'
 # Only generated data objects. No agency-supplied paths or executable programs.
 EAGER = {'data/meta.js', 'sublayers/inventory.js', 'grid-pools.js',
-         'data/grid-boundaries.js', 'data/idle-roles.js'}
+         'data/grid-boundaries.js', 'data/idle-roles.js', 'data/injection-activity.js'}
 ALLOWED = EAGER | {'data/permits.js', 'data/field.js', 'data/facilities.js',
                    'data/areas.js', 'data/jurisdiction.js', 'data/revisions.js',
                    'counts-by-county.csv', 'monthly-by-county.csv'}
@@ -120,6 +120,10 @@ class View:
         self.body = self.index.read_bytes().decode('utf-8')
         self.meta = manifest(self.body)
         self.baseline = json.loads(public_file('mapfresh/installed.json').read_bytes())
+        # The original receipt predates this derived index. Pin its initial bytes
+        # separately until the next baseline includes it. Later routes override it.
+        self.baseline.setdefault('data/injection-activity.js',
+                                 '298b15bac67af7f2f7c0ace6019d2b16dbf948aed4b4696921db9e6d9ed629ef')
         if not all(map(allowed, self.meta['routes'])) or set(self.meta.get('hashes', {})) != set(self.meta['routes']):
             raise ValueError('Unrecognized or unverified version route')
         for rel, route in self.meta['routes'].items():
